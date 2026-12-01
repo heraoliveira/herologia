@@ -1,0 +1,27 @@
+class_name BuildingDefinition
+extends GameDefinition
+## Definição de uma estrutura construível (§2.7 e §3.3).
+
+## Chave de tradução do nome (GER-006).
+@export var name_key: String = ""
+## Área ocupada em células, na orientação 0 (CON-001).
+@export var footprint: Vector2i = Vector2i.ONE
+## Altura visual em pixels, usada pela apresentação provisória e pela oclusão.
+@export_range(4, 256, 1) var visual_height: int = 32
+## Cor-base da arte provisória gerada por código.
+@export var placeholder_color: Color = Color(0.55, 0.42, 0.3)
+## Se a estrutura bloqueia luz (LightOccluder2D).
+@export var occludes_light: bool = true
+
+
+func get_category() -> String:
+	return "building"
+
+
+func _validate_fields() -> PackedStringArray:
+	var problems := PackedStringArray()
+	if footprint.x < 1 or footprint.y < 1:
+		problems.append("footprint precisa ter pelo menos 1 × 1")
+	if name_key.is_empty():
+		problems.append("name_key vazio (GER-006)")
+	return problems
