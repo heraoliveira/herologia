@@ -1,0 +1,60 @@
+# ---------------------------------------------------------------
+# Conteúdo privado do projeto (documento de design e afins).
+# NUNCA remova esta regra. Ver AGENTS.md e docs/decisions/0007.
+# ---------------------------------------------------------------
+/privado/
+
+# Conteúdo narrativo: repositório privado separado (ADR 0013)
+/content_private/
+
+# Godot 4: cache de importação, classes e credenciais de exportação
+.godot/
+/android/
+
+# Traduções geradas pelo Godot a partir de locale/*.csv
+*.translation
+
+# Builds e exportações
+/build/
+/exports/
+*.pck
+*.exe
+*.x86_64
+*.app
+*.zip
+
+# Resultados de testes
+/tests/results/
+
+# Segredos e credenciais
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+credentials*.json
+secrets*.json
+
+# Configurações locais de ferramentas
+# override.cfg: ajustes locais do projeto (ex.: medição de renderizadores)
+override.cfg
+.vscode/
+.idea/
+.claude/settings.local.json
+*.swp
+*~
+
+# Python (scripts de apoio)
+__pycache__/
+*.pyc
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log

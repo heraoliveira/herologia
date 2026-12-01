@@ -1,0 +1,25 @@
+# Finais de linha normalizados (o Godot grava em LF)
+* text=auto eol=lf
+
+# Scripts do Windows mantêm CRLF
+*.ps1 text eol=crlf
+
+# Binários
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.svg text
+*.aseprite binary
+*.ase binary
+*.kra binary
+*.blend binary
+*.psd binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.ttf binary
+*.otf binary
+*.woff2 binary
+*.res binary
+*.scn binary
