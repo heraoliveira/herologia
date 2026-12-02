@@ -1,0 +1,481 @@
+# Regras de negócio
+
+Este documento é a **fonte oficial das regras de negócio** do jogo. O código, os testes e os dados devem obedecer ao que está aqui. Se o código e este documento discordarem, um dos dois está errado: corrija antes de seguir.
+
+- A visão e a especificação completas ficam no documento de design privado (`privado/preludio.md`, fora do Git). Este arquivo reproduz só o que a implementação precisa respeitar.
+- Cada regra tem um **identificador estável**. Um identificador nunca é reaproveitado: uma regra removida fica marcada como **Revogada**, com o motivo.
+- Testes que verificam uma regra citam o identificador dela num comentário (`# REGRA: INV-001`). Assim, buscar o identificador no repositório mostra onde a regra é implementada e testada.
+
+## Estados
+
+| Estado | Significado | O que a implementação faz |
+|---|---|---|
+| **Definido** | Decisão estabelecida ou aprovada pela direção | Implementa como está |
+| **Proposto** | Proposta da análise, aguardando aprovação | Pode implementar se a fase precisar, deixando fácil de mudar; avisa na entrega |
+| **Premissa** | Assumida para permitir o planejamento | Implementa; valida quando o roadmap mandar |
+| **Pendente** | Depende de decisão ou teste | Não implementa sem antes resolver a pendência |
+| **Revogada** | Não vale mais | Nada; fica só para histórico |
+
+As referências "§" apontam para seções do documento de design. Os códigos P-nn, PA-nn e PD-nn são propostas, premissas e pendências registradas nele (seções 9, 11 e 12).
+
+**Revisões de 01/12/2026:** na primeira, a direção aprovou as propostas e premissas anteriores, com exceções; na segunda, aprovou todas as decisões que estavam abertas (P-22 a P-32, requisitos da base à distância, dificuldade, ameaças, taxonomia). O protótipo técnico (F1) validou as premissas de projeção, coordenadas e elevação e decidiu o renderizador. Os estados abaixo refletem as duas revisões e o protótipo. **Números citados nas regras (espaços, limites, percentuais, durações) são parâmetros provisórios de protótipo:** a estrutura da regra vale, o número depende de testes (PD-05) e fica em dados, nunca no código.
+
+## Prefixos
+
+| Prefixo | Domínio | Prefixo | Domínio |
+|---|---|---|---|
+| GER | Regras gerais e invariantes de arquitetura | CRI | Criaturas e captura |
+| VIS | Apresentação 2.5D e coordenadas | TRB | Trabalhadores e tarefas |
+| MOV | Movimentação | CON | Construção |
+| CMB | Combate | PRD | Produção, armazenamento e economia da base |
+| COL | Coleta de recursos | PRG | Progressão de atributos e talentos |
+| INV | Inventário e equipamentos | MUN | Mundo, regiões, exploração e missões |
+| SOB | Sobrevivência | TMP | Tempo e simulação |
+| PER | Persistência | DIF | Dificuldade e punições |
+| ACE | Entrada e acessibilidade | | |
+
+## Como mudar uma regra
+
+1. Confirme a decisão no documento de design (seção correspondente ou seção 9).
+2. Atualize a regra aqui: texto, estado e origem.
+3. Procure o identificador no repositório e ajuste código, dados e testes afetados.
+4. Faça as três mudanças no mesmo conjunto de commits. Uma regra nunca muda só no código.
+
+---
+
+## GER · Regras gerais
+
+### GER-001 · Lógica independente da apresentação
+**Estado:** Definido · **Origem:** §1.1, §3, §8
+- **Regra:** nenhuma regra de gameplay depende de sprites, luzes, sombras, shaders, partículas ou ordenação visual. A apresentação lê o estado do jogo; ela nunca o decide.
+- **Validação:** os testes de lógica rodam sem cena visual. Remover a camada visual de uma entidade não muda o resultado de nenhuma regra.
+
+### GER-002 · Definição separada de instância
+**Estado:** Definido · **Origem:** §3.2
+- **Regra:** dados de definição (o que é um item, uma espécie, uma estrutura) são imutáveis durante o jogo. Tudo o que varia (nível, durabilidade, quantidade, estado, posição) pertence à instância.
+- **Restrições:** nunca altere um `Resource` de definição em tempo de execução.
+- **Validação:** teste de que duas instâncias da mesma definição evoluem de forma independente.
+
+### GER-003 · Identificadores estáveis
+**Estado:** Definido (PA-07)
+- **Regra:** definições têm identificador `categoria.nome` em minúsculas, único no jogo inteiro e nunca reaproveitado. Instâncias persistentes têm identificador único gerado na criação, que não muda durante a vida delas.
+- **Validação:** a validação de dados recusa identificadores duplicados ou fora do formato.
+
+### GER-004 · Módulos se comunicam por contratos
+**Estado:** Definido · **Origem:** §3.1
+- **Regra:** um módulo não acessa o estado interno de outro. Pedidos usam um contrato explícito (por exemplo, a construção pede materiais a um provedor de materiais, sem conhecer o inventário). Notificações usam sinais ou o barramento de eventos.
+- **Validação:** revisão de código; o mapa de dependências em `docs/ARQUITETURA.md` não pode ter ciclos.
+
+### GER-005 · Estados inválidos são recusados
+**Estado:** Definido · **Origem:** princípios do projeto
+- **Regra:** quantidades nunca ficam negativas, nenhuma célula tem duas ocupações incompatíveis e nenhuma referência aponta para entidade inexistente. Operações que levariam a isso falham por inteiro e devolvem o motivo, sem aplicar mudança parcial.
+- **Validação:** testes de borda em cada operação que muda estado.
+
+### GER-006 · Textos como chaves de tradução
+**Estado:** Definido (P-21)
+- **Regra:** nenhum texto visível ao jogador é escrito direto no código ou nas cenas. Todo texto usa uma chave de tradução.
+
+---
+
+## VIS · Apresentação 2.5D e coordenadas
+
+### VIS-001 · Projeção 2:1
+**Estado:** Definido (PA-02, validado na F1, ADR 0012) · **Testes:** `tests/unit/shared/test_iso_math.gd`, `tests/integration/world/test_iso_math_tilemap.gd`
+- **Regra:** a célula lógica é desenhada como losango de 32 × 16 px. A célula (x, y) tem o centro em ((x − y) × 16, (x + y) × 8) no plano projetado. A conversão inversa devolve a célula cujo losango contém o ponto.
+- **Validação:** ida e volta entre célula e ponto devolve a mesma célula; pontos dentro do losango pertencem à célula; pontos além de um vértice pertencem à vizinha.
+
+### VIS-002 · Três espaços de coordenadas
+**Estado:** Definido (PA-03, validado na F1, ADR 0012)
+- **Regra:** célula lógica (regras, ocupação), ponto de chão (física e navegação) e deslocamento visual (sprite, elevação e efeitos) são distintos. Física e navegação nunca usam o deslocamento visual.
+
+### VIS-003 · Elevação lógica
+**Estado:** Definido (PA-03 e ADR 0012); 16 px por nível validados na F1 · **Origem:** §3.5 · **Testes:** `tests/unit/world/test_terrain_map.gd`
+- **Regra:** a elevação é um inteiro de nível lógico guardado no estado da entidade, independente da posição na tela. Cada nível sobe o sprite 16 px, sem mudar o ponto de chão.
+- **Interações:** colisão, navegação, construção e ordenação consideram o nível lógico.
+
+### VIS-004 · Ordenação visual
+**Estado:** Definido (§2.1, §3.5 e ADR 0012)
+- **Regra:** a ordenação usa Y-sort pelo ponto de chão: atores pelos pés, estruturas pelo centro da área ocupada, blocos de terreno elevado célula a célula. Quando um ator fica atrás de um objeto que cobre o desenho dele, o objeto fica translúcido (oclusão). Estruturas muito altas ou de várias partes podem ganhar regras próprias quando aparecerem.
+- **Validação:** checklist `tests/manual/visual_2_5d.md` e capturas da ferramenta de captura (personagem atrás e na frente de árvore, cabana, penhasco).
+
+### VIS-005 · Pixel art nítida
+**Estado:** Definido (PA-02, validado na F1) · **Origem:** §7
+- **Regra:** resolução-base 640 × 360, ampliação por escala inteira e filtro *nearest*. Iluminação e efeitos não podem borrar a pixel art.
+
+---
+
+## MOV · Movimentação
+
+### MOV-001 · Oito direções e movimento livre
+**Estado:** Definido · **Origem:** §2.1
+- **Regra:** o personagem se move em tempo real em 8 direções, sem andar de tile em tile. "Para cima" na entrada é "para cima" na tela, com a mesma velocidade no chão em qualquer direção: na projeção 2:1 o deslocamento vertical na tela é a metade do horizontal, e a diagonal da entrada segue a borda das células.
+- **Validação:** `test_ground_direction_keeps_ground_speed`; checklist manual de movimento.
+
+### MOV-002 · Velocidade por modificadores
+**Estado:** Definido · **Origem:** §2.1
+- **Regra:** a velocidade final é a base do personagem com modificadores de terreno, equipamento, efeitos e atributos (Agilidade com teto, P-04). Correr gasta Vigor (CMB-002).
+- **Restrições:** a velocidade final tem um mínimo maior que zero, exceto com efeito de imobilização.
+
+### MOV-003 · Colisão sólida
+**Estado:** Definido · **Origem:** §2.1
+- **Regra:** árvores, rochas, paredes e estruturas bloqueiam o movimento. A colisão usa a forma lógica do objeto no chão, não o sprite.
+
+---
+
+## CMB · Combate
+
+### CMB-001 · Cálculo centralizado de dano
+**Estado:** Definido (§2.2 e P-06); valores Pendentes (PD-05)
+- **Regra:** todo dano passa pelo calculador central, na ordem: base → escala por atributo → multiplicador de afinidade (CMB-007) → crítico → mitigação `dano × 100 / (100 + defesa)` → modificadores de status → arredondamento para inteiro, mínimo 1.
+- **Restrições:** efeitos visuais não alteram colisão nem dano (§2.2).
+- **Validação:** testes de cada etapa e do mínimo de 1.
+
+### CMB-002 · Recursos de combate
+**Estado:** Definido (P-05)
+- **Regra:** Vida (zero derrota), Vigor (corrida, esquiva, bloqueio, ataque carregado; regeneração rápida) e Energia (habilidades e magias; regeneração lenta). Uma ação sem recurso suficiente não acontece.
+
+### CMB-003 · Componentes compartilhados
+**Estado:** Definido · **Origem:** §2.2
+- **Regra:** jogador, inimigos e criaturas usam os mesmos componentes de vida, vigor, efeitos e habilidades, sem herdar de uma classe de personagem comum.
+
+### CMB-004 · Habilidades com recarga
+**Estado:** Definido · **Origem:** §2.2
+- **Regra:** cada habilidade tem custo e tempo de recarga definidos em dados. Durante a recarga, a habilidade não pode ser usada.
+
+### CMB-005 · Efeitos de status
+**Estado:** Definido (existência, §2.2); lista e regras de acúmulo Pendente (PD-05)
+- **Regra:** efeitos têm duração, intensidade e origem. A forma de acumular (somar, renovar ou ignorar) é definida por efeito, em dados.
+
+### CMB-006 · Derrota do jogador
+**Estado:** Definido (P-15 e P-26)
+- **Regra:** no nível padrão, o jogador reaparece no último ponto de descanso, mantém inventário e equipamento, perde parte da durabilidade do equipado (10%, provisório) e recebe "Exausto" por um tempo. As criaturas da equipe voltam exaustas à base. Outros níveis de penalidade vêm da configuração de dificuldade.
+
+### CMB-007 · Afinidades como dados genéricos
+**Estado:** Definido (PD-04 e P-30); listas iniciais em dados, provisórias até o balanceamento
+- **Regra:** o combate trata afinidades como identificadores vindos de dados e usa uma tabela de multiplicadores também em dados. Nenhuma afinidade é escrita no código. Um ataque ou criatura sem afinidade é **Neutro** (multiplicador 1 contra tudo).
+- **Validação:** a tabela de multiplicadores só referencia afinidades existentes; trocar a lista de afinidades não exige mudar código.
+
+---
+
+## COL · Coleta de recursos
+
+### COL-001 · Sequência de coleta
+**Estado:** Definido · **Origem:** §2.3
+- **Regra:** a coleta verifica ferramenta, habilidade e requisitos antes de começar; acontece por tempo ou por número de ações; adiciona o resultado ao inventário (INV-001); e então o objeto some, muda de aparência ou entra em regeneração.
+- **Exceções:** se o inventário não comporta o resultado, a coleta não consome o recurso (ou o excedente cai no chão, decisão Pendente).
+
+### COL-002 · Requisitos de ferramenta
+**Estado:** Definido · **Origem:** §2.3
+- **Regra:** cada recurso pode exigir um tipo e um nível mínimo de ferramenta. Ferramentas melhores aumentam a eficiência.
+
+### COL-003 · Regeneração de recursos
+**Estado:** Definido (§2.3 e P-17); tempos Pendentes (PD-05)
+- **Regra:** recursos regeneráveis voltam depois de um tempo do relógio do mundo (TMP-001), mesmo com a região fora de foco (TMP-003).
+- **Interações:** o estado de cada recurso coletado é persistido (PER-001).
+
+---
+
+## INV · Inventário e equipamentos
+
+### INV-001 · Empilhamento
+**Estado:** Definido (§2.4 e P-08); limites provisórios (PD-05)
+- **Regra:** itens empilháveis iguais somam na mesma pilha até o limite da categoria (materiais 99, consumíveis 20, equipamentos e ferramentas 1). Itens com estado próprio (durabilidade, modificadores) não empilham.
+- **Validação:** testes de soma, transbordo para nova pilha e recusa quando não há espaço.
+
+### INV-002 · Espaços sem peso
+**Estado:** Definido · **Origem:** §2.4
+- **Regra:** a capacidade é medida em espaços. O peso existe só como informação e nunca afeta movimento nem capacidade.
+- **Quantidade inicial:** 30 espaços (provisório), ampliáveis por talentos e estruturas (Definido, P-08).
+
+### INV-003 · Inserção atômica
+**Estado:** Definido (deriva de GER-005)
+- **Regra:** adicionar itens ou cabe por inteiro ou devolve o que sobrou, sem perder itens em silêncio. Quem chamou decide o que fazer com o excedente.
+
+### INV-004 · Espaços de equipamento
+**Estado:** Definido · **Origem:** §2.4
+- **Regra:** arma principal, arma secundária, cabeça, corpo, pernas e acessórios. Cada item só entra no espaço do tipo dele.
+
+### INV-005 · Durabilidade
+**Estado:** Definido (P-08)
+- **Regra:** equipamentos e ferramentas perdem durabilidade com o uso. Com durabilidade zero, o item fica inutilizável até ser reparado, sem ser destruído.
+
+### INV-006 · Itens de missão
+**Estado:** Definido (P-08)
+- **Regra:** itens de missão ficam numa aba própria, não ocupam espaços e não podem ser vendidos nem descartados.
+
+### INV-007 · Transferência para armazenamento
+**Estado:** Definido · **Origem:** §2.4
+- **Regra:** itens passam entre inventário, baús e depósitos seguindo INV-001 e INV-003 em ambos os lados.
+
+---
+
+## CRI · Criaturas e captura
+
+### CRI-001 · Instância própria
+**Estado:** Definido · **Origem:** §3.2
+- **Regra:** uma criatura capturada tem instância própria (nível, experiência, afinidade, atributos individuais, tarefas), independente da definição da espécie.
+
+### CRI-002 · Chance de captura
+**Estado:** Definido (§2.5 e P-09); teto de 95% provisório
+- **Regra:** a chance combina base da espécie, vida restante, estado, dispositivo e Espírito do jogador, limitada a um teto (95%, provisório). Só condições especiais da espécie chegam a 100%.
+- **Exceções:** espécies podem exigir condições próprias (isca, ambiente, desafio); sem elas, a chance é zero.
+- **Validação:** testes de limite e de monotonicidade (menos vida nunca reduz a chance).
+
+### CRI-003 · Falha na captura
+**Estado:** Definido (P-09)
+- **Regra:** a criatura resiste ou foge, conforme a chance de fuga da espécie. O dispositivo usado é consumido.
+
+### CRI-004 · Classificação das espécies em dados
+**Estado:** Definido (P-30, aprovada em 01/12/2026); as listas ficam em dados e podem ser ajustadas antes do balanceamento
+- **Regra:** a espécie declara em dados as **afinidades de combate** (1 ou 2, ou Neutro), a **família** (1), a **origem** (1) e as **capacidades** (0 ou mais). Nenhuma dessas listas é fixa no código.
+- **Validação:** a validação de dados recusa espécie sem família, com mais de 2 afinidades ou com identificadores inexistentes.
+
+### CRI-005 · Equipe ativa
+**Estado:** Definido (P-09); tamanho em teste (PD-06: começa em 2, progressão até 4 a validar na F5)
+- **Regra:** a equipe que acompanha o jogador tem tamanho limitado, que pode crescer com Espírito e talentos. As demais criaturas ficam na base. O tamanho é um parâmetro em dados; o experimento indicado pela direção começa com 2 e testa a progressão até 4.
+
+### CRI-006 · Afinidade
+**Estado:** Definido (§2.5 e P-09)
+- **Regra:** afinidade de 0 a 100, que sobe com uso, alimentação e descanso e cai com exaustão e fome. Afeta obediência e produtividade.
+
+### CRI-007 · Sem morte permanente
+**Estado:** Definido (P-09)
+- **Regra:** uma criatura derrotada fica exausta e volta à base para se recuperar; ela não é perdida. A única exceção possível é um modo opcional escolhido ao criar a partida (DIF-003).
+
+### CRI-008 · Capacidades usadas por exploração e trabalho
+**Estado:** Definido (P-30)
+- **Regra:** capacidades (voo, natação, escavação, espiritual e outras) são etiquetas consultadas por exploração (acesso a lugares) e por trabalho (aptidão para tarefas). Nenhum sistema testa a espécie diretamente: testa a capacidade.
+
+### CRI-009 · Seres que não são capturáveis
+**Estado:** Definido (P-22)
+- **Regra:** a definição de espécie indica se ela pode ser vinculada. Divindades e seres sagrados de tradições religiosas vivas nunca são vinculáveis.
+
+---
+
+## TRB · Trabalhadores e tarefas
+
+### TRB-001 · Tarefa compatível
+**Estado:** Definido (§2.5, §2.7 F e P-10)
+- **Regra:** uma criatura só recebe tarefa compatível com a especialização dela.
+
+### TRB-002 · Fila de prioridades
+**Estado:** Definido (§2.7 F e P-10)
+- **Regra:** tarefas têm prioridade de 1 a 5; em empate, vale a ordem de criação. Cada trabalhador pode ter função, estação, prioridade, horário e restrições.
+
+### TRB-003 · Necessidades
+**Estado:** Definido (§2.5 e P-10); limites provisórios
+- **Regra:** trabalhar consome Energia; abaixo de um limite (20%, provisório), a criatura larga a tarefa e procura descanso. Sem alimento, a produtividade cai pela metade (provisório), sem morte nem fuga. Humor entra numa versão futura.
+
+### TRB-004 · Rotas sob demanda
+**Estado:** Definido · **Origem:** §3.4
+- **Regra:** rotas são recalculadas só quando o destino ou a ocupação muda, nunca a cada quadro.
+
+---
+
+## CON · Construção
+
+### CON-001 · Ocupação exclusiva
+**Estado:** Definido · **Origem:** §2.7 B
+- **Regra:** uma estrutura não pode ocupar células já ocupadas por outra estrutura incompatível. Decorações sem colisão podem dividir células quando a definição permitir.
+
+### CON-002 · Validação de posicionamento
+**Estado:** Definido · **Origem:** §2.7 B
+- **Regra:** o posicionamento confere terreno, espaço, sobreposição, materiais disponíveis (para construção direta), acesso para trabalhadores, função naquele lugar e compatibilidade de altura e terreno. Uma falha devolve o motivo, para a prévia mostrar ao jogador.
+- **Validação:** um teste por motivo de recusa.
+
+### CON-003 · Grade própria
+**Estado:** Definido (§3.3 e PA-04)
+- **Regra:** a ocupação vive na grade de construção, não no `TileMapLayer`. O terreno só informa se a célula aceita construção.
+
+### CON-004 · Rotação
+**Estado:** Definido (§2.7 B e PA-05)
+- **Regra:** estruturas giram em passos de 90°, e a área ocupada gira junto. Uma orientação só é oferecida se tiver representação visual aprovada.
+
+### CON-005 · Estados da construção
+**Estado:** Definido (§2.7 C e P-11)
+- **Regra:** Planejada → Em construção → Concluída → Danificada → Demolida. Só estruturas Concluídas funcionam.
+
+### CON-006 · Materiais e devolução
+**Estado:** Definido (P-11); percentual de demolição provisório (PD-05)
+- **Regra:** posicionar não consome materiais; eles são entregues aos poucos. Cancelar devolve 100% do entregue; demolir devolve uma parte (50%, provisório).
+
+### CON-007 · Revalidação
+**Estado:** Definido (P-11)
+- **Regra:** o posicionamento é conferido de novo quando a obra começa e quando chegam materiais.
+
+### CON-008 · Pedido de materiais por contrato
+**Estado:** Definido · **Origem:** §3.1
+- **Regra:** a construção pede materiais a um provedor (inventário pessoal ou depósitos), sem acessar o inventário diretamente (GER-004).
+
+---
+
+## PRD · Produção e economia da base
+
+### PRD-001 · Receitas em dados
+**Estado:** Definido · **Origem:** §3.2
+- **Regra:** cada receita define ingredientes, resultado e duração em dados. A produção só começa com todos os ingredientes reservados.
+
+### PRD-002 · Resultado igual por tick ou por intervalo
+**Estado:** Definido (P-18 e requisitos R1 a R12 de P-27, aprovados em 01/12/2026; técnica na ADR 0006)
+- **Regra:** produzir por ticks ou calcular o mesmo intervalo de uma vez (simulação resumida) dá o mesmo resultado, respeitando estoques, energia e alimentação.
+- **Validação:** teste que compara as duas formas para os mesmos dados.
+
+### PRD-003 · Armazenamento com capacidade
+**Estado:** Definido (§2.7 E e §2.6); capacidade por estrutura Pendente (PD-05)
+- **Regra:** depósitos têm capacidade própria, ampliável por melhorias e talentos. Produção sem espaço para o resultado pausa em vez de descartar.
+
+---
+
+## PRG · Progressão
+
+### PRG-001 · Sem classe fixa
+**Estado:** Definido · **Origem:** §2.6
+- **Regra:** a identidade do personagem vem de atributos, equipamentos e especializações combináveis. Nenhuma escolha bloqueia outra especialização de forma permanente.
+
+### PRG-002 · Papel dos atributos
+**Estado:** Definido (§2.2 e P-04)
+- **Regra:** Força (dano físico, coleta pesada), Agilidade (velocidade, esquiva, movimento com teto), Vitalidade (Vida, Vigor, tolerância), Inteligência (potência mágica, pesquisa, fabricação avançada) e Espírito (Energia e vínculo com criaturas).
+
+### PRG-003 · Talentos de base
+**Estado:** Definido · **Origem:** §2.6
+- **Regra:** existem árvores de talentos dedicadas à construção e à administração. Elas não exigem investir em combate.
+
+### PRG-004 · Progressão da base independente
+**Estado:** Definido · **Origem:** §2.7 G
+- **Regra:** a base tem progressão própria (melhorias, tecnologias, expansão), parcialmente independente do nível do personagem.
+
+---
+
+## MUN · Mundo, regiões e missões
+
+### MUN-001 · Regiões conectadas
+**Estado:** Definido · **Origem:** §2.8
+- **Regra:** o mundo é formado por regiões exploráveis ligadas por pontos de transição. Cada região tem recursos, criaturas, inimigos, eventos, segredos e locais para base próprios.
+
+### MUN-002 · Mapa revelado
+**Estado:** Definido · **Origem:** §2.8
+- **Regra:** o mapa revela as áreas exploradas, e a revelação é persistida.
+
+### MUN-003 · Eventos aleatórios controlados
+**Estado:** Definido · **Origem:** §2.8
+- **Regra:** eventos aleatórios usam probabilidades e limites definidos em dados.
+
+### MUN-004 · Missões por eventos
+**Estado:** Definido (P-16)
+- **Regra:** objetivos de missão (coletar, derrotar, capturar, construir, visitar, entregar) avançam escutando eventos do jogo. Nenhum módulo chama o sistema de missões diretamente.
+
+### MUN-005 · Ameaças à base configuráveis
+**Estado:** Definido (P-25 e PD-07)
+- **Regra:** ameaças vêm de fauna hostil, influências sobrenaturais, eventos regionais e agentes da história. A frequência e a força seguem a configuração de dificuldade, que permite desligá-las. Com o jogador longe, elas são resolvidas pelas defesas de forma determinística.
+
+### MUN-006 · Aviso prévio
+**Estado:** Definido (P-25)
+- **Regra:** toda ameaça à base é anunciada com antecedência suficiente para o jogador reagir.
+
+### MUN-007 · Sem destruição irreversível nem perda arbitrária
+**Estado:** Definido (orientação da direção sobre PD-07 e PD-08)
+- **Regra:** nenhum sistema destrói construções de forma irreversível nem tira progresso de forma arbitrária. Estruturas atingidas ficam Danificadas ou Afetadas e voltam com reparo. Criaturas, pesquisa, conhecimento e progresso de história nunca se perdem. Perdas de estoque, quando houver, são limitadas e controladas pela configuração.
+
+---
+
+## SOB · Sobrevivência
+
+### SOB-001 · Sobrevivência ativa e configurável
+**Estado:** Definido (pilar, P-14 revisada e P-26)
+- **Regra:** a sobrevivência fica ativa por padrão. Cada necessidade pode ser abrandada ou desligada pela configuração de dificuldade. O protótipo de gameplay tem Fome e Cansaço; clima e temperatura vêm depois.
+
+### SOB-002 · Penalidades graduais
+**Estado:** Definido (P-14)
+- **Regra:** necessidades não atendidas dão penalidades graduais (regeneração, Vigor, velocidade de coleta). Fome nunca mata diretamente.
+
+---
+
+## TMP · Tempo e simulação
+
+### TMP-001 · Relógio único
+**Estado:** Definido (P-17); duração do dia provisória (PD-05)
+- **Regra:** um único relógio do mundo alimenta ciclo de dia e noite, produção, regeneração, necessidades e eventos. Pausar o jogo pausa o relógio.
+
+### TMP-002 · Ticks de simulação
+**Estado:** Definido (P-17); frequência provisória
+- **Regra:** a lógica de base, necessidades e produção avança em ticks fixos (4 por segundo como ponto de partida), não a cada quadro.
+
+### TMP-003 · Regiões fora de foco
+**Estado:** Definido (P-18, P-27 e ADR 0006)
+- **Regra:** a base e as demais regiões continuam evoluindo com o jogador longe, pelo mesmo relógio e sem comportamentos incoerentes nem perdas arbitrárias (MUN-007). A técnica é simular em detalhe só a região ativa e avançar as demais por segmentos de tempo (PRD-002), cumprindo os requisitos R1 a R12 do design.
+
+### TMP-004 · Sem progresso com o jogo fechado
+**Estado:** Definido (PA-06)
+- **Regra:** o tempo do jogo não avança com o jogo fechado.
+
+---
+
+## PER · Persistência
+
+### PER-001 · Salvar identificadores, não nós
+**Estado:** Definido · **Origem:** §3.6
+- **Regra:** o save guarda identificadores e propriedades. Objetos e cenas são reconstruídos ao carregar. A apresentação visual é reconstruída a partir do estado.
+
+### PER-002 · Formato versionado e migrações
+**Estado:** Definido (§3.6 e P-12)
+- **Regra:** todo save tem a versão do formato. Ao carregar uma versão antiga, as migrações são aplicadas em sequência até a atual. Saves de versão mais nova que o jogo são recusados com aviso.
+- **Validação:** cada versão de formato tem um save de exemplo em `tests/fixtures/saves/` que precisa continuar carregando.
+
+### PER-003 · Escrita atômica e backups
+**Estado:** Definido (P-12)
+- **Regra:** o save é escrito num arquivo temporário e só substitui o anterior depois de completo. Três backups rotativos são mantidos.
+
+### PER-004 · Carregamento seguro
+**Estado:** Definido (P-12)
+- **Regra:** saves não usam `Resource` nem desserializam objetos. Todo dado é validado antes de virar estado. Um save inválido é recusado inteiro, com mensagem clara, e o jogo oferece o backup mais recente.
+
+### PER-005 · Persistência desde a primeira fase
+**Estado:** Definido (P-03)
+- **Regra:** um sistema com estado só é considerado concluído quando salva e carrega esse estado, com teste de ida e volta.
+
+---
+
+## DIF · Dificuldade e punições
+
+### DIF-001 · Configurações independentes
+**Estado:** Definido (P-26 e PD-08)
+- **Regra:** combate, sobrevivência, ameaças à base, penalidade por derrota, perda de recursos e recuperação são configurações independentes. Predefinições só preenchem essas configurações. O jogador pode mudá-las durante a partida.
+- **Interações:** CMB-006, SOB-001, MUN-005. As configurações ficam no save da partida.
+
+### DIF-002 · Nenhum conteúdo bloqueado por dificuldade
+**Estado:** Definido (orientação da direção sobre PD-08)
+- **Regra:** nenhuma configuração mais branda bloqueia conteúdo, final, criatura, estrutura ou conquista. O jogador nunca é obrigado a aceitar uma experiência punitiva para acessar o resto do jogo.
+
+### DIF-003 · Perda permanente só em modo opcional
+**Estado:** Definido (P-26)
+- **Regra:** perdas permanentes só existem num modo opcional, escolhido ao criar a partida e indicado claramente. Fora dele, o que fica no local da derrota pode ser recuperado.
+
+---
+
+## ACE · Entrada e acessibilidade
+
+### ACE-001 · Teclado, mouse e gamepad
+**Estado:** Definido (orientação da direção sobre PD-11)
+- **Regra:** toda ação do jogo existe no `InputMap` com pelo menos um atalho de teclado ou mouse e um de gamepad. Nenhum código lê teclas ou botões diretamente; só ações.
+- **Exceções:** ações que por natureza existem num só dispositivo (a mira pelo analógico direito; no teclado a mira é o mouse) e ações de desenvolvimento (`debug_*`), que não existem em builds de distribuição. Ficam listadas em `InputActions.DEVICE_SPECIFIC` e `InputActions.DEBUG_ACTIONS`.
+- **Validação:** `tests/unit/core/test_input_actions.gd`.
+
+### ACE-002 · Remapeamento persistido
+**Estado:** Definido (P-02)
+- **Regra:** o jogador pode remapear as ações. O mapeamento fica nas preferências do jogador (fora do save) e é aplicado ao iniciar.
+
+### ACE-003 · Interface navegável por foco
+**Estado:** Definido (P-32)
+- **Regra:** toda tela pode ser usada sem mouse, com foco visível e ordem de navegação definida.
+
+### ACE-004 · Escala de interface e texto
+**Estado:** Definido (P-32)
+- **Regra:** a escala da interface e o tamanho do texto são ajustáveis nas preferências, sem quebrar o layout.
+
+### ACE-005 · Informação nunca só por cor
+**Estado:** Definido (P-32)
+- **Regra:** afinidades, raridades, estados e alertas usam ícone, forma ou texto além da cor.
+
+### ACE-006 · Conforto visual
+**Estado:** Definido (P-32)
+- **Regra:** há opções para reduzir ou desligar o tremor de tela e os clarões, e para alternar em vez de segurar ações de pressão contínua.

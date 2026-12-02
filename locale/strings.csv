@@ -1,0 +1,38 @@
+keys,pt_BR,en
+build.ok,Pode construir aqui,Can build here
+build.error.out_of_bounds,Fora da área de construção,Outside the building area
+build.error.terrain_blocked,O terreno não aceita construção,The terrain does not allow building
+build.error.uneven_elevation,O terreno não é plano,The ground is not level
+build.error.occupied,Já existe algo aqui,Something is already here
+building.wooden_crate.name,Caixote de madeira,Wooden crate
+building.small_hut.name,Cabana pequena,Small hut
+building.low_wall.name,Mureta,Low wall
+save.saved,Jogo salvo,Game saved
+save.loaded,Jogo carregado,Game loaded
+save.error.not_found,Nenhum save encontrado,No save found
+save.error.corrupt,O save está corrompido,The save is corrupted
+save.error.invalid_structure,O save tem um formato inválido,The save has an invalid format
+save.error.newer_version,O save é de uma versão mais nova do jogo,The save is from a newer version of the game
+save.error.missing_migration,Não é possível atualizar este save,This save cannot be updated
+save.error.write_failed,Não foi possível salvar,Could not save
+save.error.invalid_slot,Espaço de save inválido,Invalid save slot
+hud.day,Dia %d,Day %d
+hud.time,%02d:%02d,%02d:%02d
+hud.night,Noite,Night
+hud.elevation,Nível %d,Level %d
+hud.mode.explore,Explorar,Explore
+hud.mode.build,Construir: %s,Build: %s
+hud.help.explore,"WASD mover · Shift correr · C mandar a criatura · B construir · F5 salvar · F4 carregar · T passar o tempo","WASD move · Shift run · C command creature · B build · F5 save · F4 load · T skip time"
+hud.help.build,"Clique posiciona · R gira · Q troca a estrutura · X remover · botão direito ou B sai","Click places · R rotates · Q next structure · X remove · right click or B exits"
+build.error.actor_in_the_way,Tem alguém no caminho,Someone is in the way
+hud.fps,FPS %d,FPS %d
+hud.help.explore_pad,"Analógico mover · L3 correr · X mandar a criatura · R3 construir","Stick move · L3 run · X command creature · R3 build"
+hud.help.build_pad,"A posiciona · RB gira · LB troca a estrutura · Y remover · B sai","A places · RB rotates · LB next structure · Y remove · B exits"
+hud.mode.remove,Remover estrutura,Remove structure
+build.remove.target,Remover esta estrutura,Remove this structure
+build.remove.nothing,Nenhuma estrutura aqui,No structure here
+time_skip.title,Passar o tempo,Skip time
+time_skip.hours,%d h,%d h
+time_skip.confirm,Passar,Skip
+time_skip.cancel,Cancelar,Cancel
+time_skip.done,%d h se passaram,%d h passed

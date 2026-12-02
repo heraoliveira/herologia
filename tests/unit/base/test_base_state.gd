@@ -1,0 +1,77 @@
+extends GutTest
+## Testes de BaseState: posicionamento, sinais e save.
+
+var registry: DefinitionRegistry
+var base: BaseState
+
+
+func before_each() -> void:
+	registry = DefinitionRegistry.new()
+	var hut := BuildingDefinition.new()
+	hut.id = &"building.test_hut"
+	hut.name_key = "test.hut"
+	hut.footprint = Vector2i(2, 3)
+	registry.register(hut, "teste")
+	base = BaseState.new(registry)
+	for y: int in range(0, 8):
+		for x: int in range(0, 8):
+			base.grid.set_terrain_cell(Vector2i(x, y), true, 0)
+
+
+# REGRA: CON-001
+func test_place_creates_instance_and_occupies_cells() -> void:
+	watch_signals(base)
+	var result := base.place(&"building.test_hut", Vector2i(1, 1), 0)
+	assert_eq(result.error, BuildGrid.PlacementError.NONE)
+	assert_true(InstanceId.is_valid(result.instance.id))
+	assert_eq(base.grid.get_occupant(Vector2i(2, 3)), result.instance.id)
+	assert_signal_emitted(base, "building_added")
+
+
+# REGRA: CON-002
+func test_refused_place_creates_nothing() -> void:
+	base.place(&"building.test_hut", Vector2i(1, 1), 0)
+	watch_signals(base)
+	var result := base.place(&"building.test_hut", Vector2i(2, 2), 1)
+	assert_eq(result.error, BuildGrid.PlacementError.OCCUPIED)
+	assert_null(result.instance)
+	assert_eq(base.get_buildings().size(), 1)
+	assert_signal_not_emitted(base, "building_added")
+
+
+func test_unknown_definition_is_refused() -> void:
+	assert_eq(base.place(&"building.nothing", Vector2i(0, 0), 0).error, BuildGrid.PlacementError.OUT_OF_BOUNDS)
+
+
+func test_remove_frees_cells() -> void:
+	var instance := base.place(&"building.test_hut", Vector2i(1, 1), 0).instance
+	assert_true(base.remove(instance.id))
+	assert_false(base.grid.is_occupied(Vector2i(1, 1)))
+	assert_eq(base.get_buildings().size(), 0)
+
+
+# REGRA: PER-001
+func test_save_round_trip_through_json() -> void:
+	var placed := base.place(&"building.test_hut", Vector2i(1, 1), 1).instance
+	base.place(&"building.test_hut", Vector2i(5, 0), 0)
+	var data: Dictionary = JSON.parse_string(JSON.stringify(base.to_save_data()))
+	var other := BaseState.new(registry)
+	other.grid = base.grid.duplicate_terrain()
+	assert_eq(other.load_save_data(data), OK)
+	assert_eq(other.get_buildings().size(), 2)
+	assert_eq(other.get_building(placed.id).rotation, 1)
+	assert_eq(other.grid.get_occupant(Vector2i(3, 2)), placed.id)
+
+
+# REGRA: PER-004
+func test_invalid_save_is_rejected_without_change() -> void:
+	var kept := base.place(&"building.test_hut", Vector2i(1, 1), 0).instance
+	var overlapping := {"buildings": [
+		{"id": InstanceId.generate(), "definition_id": "building.test_hut", "origin": [0, 0], "rotation": 0},
+		{"id": InstanceId.generate(), "definition_id": "building.test_hut", "origin": [1, 1], "rotation": 0},
+	]}
+	assert_eq(base.load_save_data(overlapping), ERR_INVALID_DATA)
+	assert_eq(base.load_save_data({"buildings": [{"id": "curto", "definition_id": "building.test_hut", "origin": [0, 0], "rotation": 0}]}), ERR_INVALID_DATA)
+	assert_eq(base.load_save_data({"buildings": [{"id": InstanceId.generate(), "definition_id": "building.nothing", "origin": [0, 0], "rotation": 0}]}), ERR_INVALID_DATA)
+	assert_eq(base.get_buildings().size(), 1)
+	assert_eq(base.grid.get_occupant(Vector2i(1, 1)), kept.id)

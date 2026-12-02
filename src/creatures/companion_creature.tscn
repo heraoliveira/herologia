@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/companion_creature.gd" id="1"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
+radius = 3.5
+
+[node name="Companion" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 11
+motion_mode = 1
+script = ExtResource("1")
+movement_id = &"config.companion_movement"
+
+[node name="Collision" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_feet")
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visual"]
+offset = Vector2(0, -6)
+
+[node name="Agent" type="NavigationAgent2D" parent="."]
+path_desired_distance = 4.0
+target_desired_distance = 6.0
+radius = 4.0

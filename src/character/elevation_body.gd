@@ -1,0 +1,82 @@
+class_name ElevationBody
+extends CharacterBody2D
+## Base dos atores que andam no terreno com elevação (VIS-002, VIS-003).
+##
+## A posição do nó é o ponto de chão, usado por física e navegação.
+## O nó `Visual` sobe conforme a altura do terreno; a colisão nunca sai do chão.
+
+const SUBJECT_GROUP := &"occlusion_subject"
+
+@export var movement_id: StringName = &"config.player_movement"
+
+var terrain: TerrainMap
+var movement: MovementSettings
+## Nível lógico atual (inteiro) e altura contínua (fracionária nas rampas).
+var elevation: int = 0
+var height: float = 0.0
+var facing: int = 2
+
+@onready var visual: Node2D = $Visual
+@onready var sprite: AnimatedSprite2D = $Visual/Sprite
+
+
+func _ready() -> void:
+	add_to_group(SUBJECT_GROUP)
+	movement = DataRegistry.get_definition(movement_id) as MovementSettings
+	if movement == null:
+		push_error("%s: definição '%s' ausente" % [name, movement_id])
+		movement = MovementSettings.new()
+
+
+## Centro do desenho no espaço global, para a oclusão.
+func get_visual_center() -> Vector2:
+	return sprite.global_position + sprite.offset
+
+
+func update_elevation() -> void:
+	if terrain == null:
+		return
+	height = terrain.height_at(position)
+	elevation = terrain.level_at(position)
+	visual.position = Vector2(0.0, -height * IsoMath.ELEVATION_STEP_PX)
+
+
+func update_animation(screen_velocity: Vector2) -> void:
+	var direction := Direction8.from_vector(screen_velocity)
+	if direction >= 0:
+		facing = direction
+	var animation := StringName(("walk_%d" if direction >= 0 else "idle_%d") % facing)
+	if sprite.animation != animation:
+		sprite.play(animation)
+
+
+## Velocidade na tela que mantém `ground_speed` no chão ao longo de `screen_direction`.
+static func screen_velocity_for(screen_direction: Vector2, ground_speed: float) -> Vector2:
+	if screen_direction.is_zero_approx():
+		return Vector2.ZERO
+	var unit := screen_direction.normalized()
+	return unit * ground_speed / Vector2(unit.x, unit.y * 2.0).length()
+
+
+func position_save_data() -> Dictionary:
+	return {"version": 1, "position": SaveCodec.vector2_to_data(position), "facing": facing}
+
+
+func validate_position_data(data: Dictionary) -> Error:
+	if not SaveCodec.is_vector2(data.get("position")) or not SaveCodec.is_integer(data.get("facing")):
+		return ERR_INVALID_DATA
+	var point := SaveCodec.data_to_vector2(data["position"])
+	if terrain != null and not terrain.has_cell(IsoMath.screen_to_cell(point)):
+		return ERR_INVALID_DATA
+	return OK
+
+
+func load_position_data(data: Dictionary) -> Error:
+	var error := validate_position_data(data)
+	if error != OK:
+		return error
+	position = SaveCodec.data_to_vector2(data["position"])
+	facing = posmod(int(data["facing"]), Direction8.COUNT)
+	velocity = Vector2.ZERO
+	update_elevation()
+	return OK

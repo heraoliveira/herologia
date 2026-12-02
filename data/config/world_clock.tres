@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ClockSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/time/clock_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"config.world_clock"
+day_length_seconds = 1440.0
+ticks_per_second = 4.0
+dawn = 0.25
+dusk = 0.9167
+start_time_of_day = 0.35
+max_ticks_per_frame = 32
