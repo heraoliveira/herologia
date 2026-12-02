@@ -6,7 +6,7 @@ Referência da organização técnica do jogo. As regras de negócio estão em [
 
 ## 1. Visão geral
 
-Herologia é um RPG para PC, single-player, com **lógica 2D** e **apresentação 2.5D isométrica** em pixel art. Os pilares (combate em tempo real, exploração, sobrevivência, coleta, construção e administração de bases, criaturas, progressão e uma narrativa com várias tradições mitológicas) têm peso equivalente; a base não é um sistema secundário, e a arquitetura trata os módulos dela com o mesmo cuidado dos demais. A arquitetura segue quatro ideias:
+Herologia é um RPG para PC, single-player, com **lógica 2D** e **apresentação 2.5D isométrica** em pixel art. Os pilares (combate em tempo real, exploração, coleta, construção e administração de bases, criaturas, progressão e uma narrativa com várias tradições mitológicas) têm peso equivalente; a base não é um sistema secundário, e a arquitetura trata os módulos dela com o mesmo cuidado dos demais. A arquitetura segue quatro ideias:
 
 1. **A lógica não depende da apresentação** (GER-001). Regras de jogo vivem em classes de domínio testáveis sem cena; nós e cenas são adaptadores que mostram e alimentam esse domínio.
 2. **Dados fora do código.** Itens, criaturas, estruturas, receitas, talentos e habilidades são definições em `Resource` (`.tres`) dentro de `data/`. Balancear não exige mudar código.
@@ -62,7 +62,6 @@ Por que o domínio fica em `RefCounted` e não em nós: testes sem árvore de ce
 | **creatures** | Espécies, instâncias, vínculo (captura), equipe, afinidade, capacidades | core, components | Ações de captura, tempo, comida | Instâncias de criatura, aptidões por capacidade | CRI-* | Chance de captura, instância independente, classificação válida | F1 (navegação), F3, F5 |
 | **base** | Grade de construção, posicionamento, obras, produção, trabalhadores, armazenamento da base, funcionamento à distância | core, inventory e creatures (via contratos) | Pedidos de construção, materiais, trabalhadores, tempo | Estruturas, filas de produção e tarefas, relatório de retorno | CON-*, PRD-*, TRB-*, TMP-003 | Validação por motivo; equivalência entre simulação detalhada e à distância | F1 (grade), F3, F6–F7 |
 | **progression** | Talentos, especializações, pesquisa | core | Experiência, pontos | Modificadores para outros módulos | PRG-* | Requisitos de talento | F8 |
-| **survival** | Fome, cansaço e, depois, clima | core, components | Tempo, consumo, configuração de dificuldade | Penalidades como modificadores | SOB-* | Penalidade gradual, configuração desligada | F2 |
 | **quests** | Objetivos e progresso de missões | core (só eventos) | Eventos do jogo | Progresso, recompensas | MUN-004 | Avanço por evento | F3 |
 | **threats** | Ameaças à base e eventos regionais | core, world, base (via contratos) | Tempo, influência, configuração | Avisos e eventos de ameaça | MUN-005 a MUN-007 | Aviso prévio; nenhuma perda irreversível | F9 |
 | **knowledge** | Diário de conhecimento | core (só eventos) | Descobertas | Entradas e desbloqueios | — | Persistência e desbloqueio | F8 |
@@ -71,7 +70,7 @@ Por que o domínio fica em `RefCounted` e não em nós: testes sem árvore de ce
 
 Notas:
 - "Fase" é quando o módulo nasce; ele cresce nas fases seguintes.
-- Os módulos `quests` (P-16), `threats` (P-25) e `knowledge` (P-29) não estavam na tabela original do design; as três propostas foram aprovadas.
+- Os módulos `quests` (P-16), `threats` (P-25) e `knowledge` (P-29) não estavam na tabela original do design; as três propostas foram aprovadas. O módulo `survival` foi retirado em 02/12/2026 com a sobrevivência do jogador (SOB-001 e SOB-002 revogadas).
 - As fases seguem o roadmap revisado em 01/12/2026 (estágios A a E).
 
 ## 4. Dependências entre módulos
@@ -84,7 +83,6 @@ flowchart LR
     world --> core
     creatures --> core
     progression --> core
-    survival --> core
     quests --> core
     base --> core
     combat --> components
@@ -94,7 +92,6 @@ flowchart LR
     world -. ItemSink .-> inventory
     base -. WorkerProvider .-> creatures
     character -. modificadores .-> progression
-    character -. modificadores .-> survival
     threats -. contratos .-> base
     threats --> world
 ```
@@ -104,8 +101,8 @@ Leia "A → B" como "A depende de B", a mesma convenção do diagrama da seção
 Regras para manter o grafo saudável:
 - **Sem ciclos.** Se dois módulos precisam conversar nos dois sentidos, um deles usa sinal ou evento para a volta.
 - **Contratos pequenos.** `MaterialProvider` tem algo como `has_materials(cost)`, `reserve(cost)`, `consume(reservation)` e `release(reservation)`; não expõe pilhas nem espaços.
-- **Modificadores em vez de dependência direta.** Progressão e sobrevivência produzem modificadores (por exemplo, +10% de velocidade de coleta). Quem calcula o valor final aplica a lista de modificadores sem saber de onde vieram.
-- **Configuração de dificuldade:** fica num objeto da `GameSession`, salvo com a partida. Os módulos leem só o valor que lhes interessa (ex.: a sobrevivência lê a intensidade de fome) e nunca conhecem as predefinições (DIF-001).
+- **Modificadores em vez de dependência direta.** Progressão, equipamentos e efeitos produzem modificadores (por exemplo, +10% de velocidade de coleta). Quem calcula o valor final aplica a lista de modificadores sem saber de onde vieram.
+- **Configuração de dificuldade:** fica num objeto da `GameSession`, salvo com a partida. Os módulos leem só o valor que lhes interessa (ex.: as ameaças leem a frequência configurada) e nunca conhecem as predefinições (DIF-001).
 - **Pontos de atenção:** a base é o módulo com mais integrações (inventário, criaturas, mundo, tempo, save). Ela entra no roadmap depois que esses contratos existem, a F1 valida a grade e a F3 uma construção simples real; o sistema completo vem nas F6 e F7.
 
 ## 5. Comunicação
@@ -247,7 +244,6 @@ herologia/
 │   ├── prototype/         ✅ cena do protótipo técnico, captura e medição
 │   ├── components/        ⏳ F2  vida, vigor, energia, efeitos, habilidades
 │   ├── inventory/         ⏳ F2
-│   ├── survival/          ⏳ F2
 │   ├── combat/            ⏳ F3 (básico) / F4
 │   ├── quests/            ⏳ F3
 │   ├── progression/       ⏳ F8

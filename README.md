@@ -1,6 +1,6 @@
 # Herologia
 
-RPG para PC, single-player, com perspectiva isométrica e apresentação 2.5D em pixel art detalhada. Combina combate em tempo real, exploração de regiões, sobrevivência, coleta, construção e administração de bases, captura e criação de criaturas, e progressão livre de personagem, numa narrativa que envolve divindades de diferentes tradições mitológicas.
+RPG para PC, single-player, com perspectiva isométrica e apresentação 2.5D em pixel art detalhada. Combina combate em tempo real, exploração de regiões, coleta, construção e administração de bases, captura e criação de criaturas, e progressão livre de personagem, numa narrativa que envolve divindades de diferentes tradições mitológicas.
 
 **Estado:** protótipo técnico concluído (F1). Ao rodar o projeto abre uma cena de teste (não é conteúdo do jogo) com terreno em dois níveis, construção, criatura, luz, dia e noite e save. O próximo passo é o protótipo de gameplay (F2). Veja o [roadmap](docs/ROADMAP.md).
 

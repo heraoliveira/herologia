@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Herologia"
-config/description="RPG de sobrevivência e construção com lógica 2D e apresentação 2.5D isométrica."
+config/description="RPG de exploração, construção de bases e criaturas, com lógica 2D e apresentação 2.5D isométrica."
 config/version="0.0.0"
 run/main_scene="res://src/prototype/tech_prototype.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
