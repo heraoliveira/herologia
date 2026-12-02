@@ -11,7 +11,7 @@ RPG para PC, single-player, com perspectiva isométrica e apresentação 2.5D em
 | Godot Engine (versão padrão, sem .NET) | 4.7.x estável (testado para 4.7.2) |
 | GDScript | Com tipagem estática |
 | GUT (testes) | 9.7.1 (já incluído em `addons/gut/`) |
-| Python (só para scripts de apoio) | 3.10 ou mais novo; Pillow para regerar a arte provisória |
+| Python (só para scripts de apoio) | 3.10 ou mais novo; Pillow e numpy para regerar a arte (`pip install pillow numpy`) |
 
 Ferramentas de arte e apoio previstas: Aseprite, Krita, Blender, Audacity, Git e GitHub.
 

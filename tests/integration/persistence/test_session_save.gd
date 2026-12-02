@@ -17,6 +17,27 @@ func before_each() -> void:
 			session.base.grid.set_terrain_cell(Vector2i(x, y), true, 0)
 
 
+func after_each() -> void:
+	_remove_tree(ProjectSettings.globalize_path(root))
+
+
+func _remove_tree(path: String) -> void:
+	var dir := DirAccess.open(path)
+	if dir == null:
+		return
+	for file_name: String in dir.get_files():
+		DirAccess.remove_absolute(path.path_join(file_name))
+	for subdir: String in dir.get_directories():
+		_remove_tree(path.path_join(subdir))
+	DirAccess.remove_absolute(path)
+
+
+func _write_raw(path: String, text: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
 func _registry() -> DefinitionRegistry:
 	var registry := DefinitionRegistry.new()
 	registry.load_directory(DataRegistryPaths.DATA_ROOT)
@@ -50,6 +71,38 @@ func test_invalid_module_aborts_whole_load() -> void:
 	assert_eq(session.apply_save_data(modules), ERR_INVALID_DATA)
 	assert_almost_eq(session.clock.elapsed_seconds, before + 50.0, 0.001)
 	assert_eq(session.base.get_buildings().size(), 1)
+
+
+# REGRA: PER-004
+func test_main_save_failing_module_validation_falls_back_to_backup_and_warns() -> void:
+	session.clock.advance(10.0)
+	session.save_game("teste")
+	session.clock.advance(10.0)
+	session.save_game("teste")
+	# Principal com JSON válido, mas um módulo inválido: a leitura passa, a validação não.
+	var modules: Dictionary = session.collect_save_data()
+	modules["base"] = {"buildings": "quebrado"}
+	_write_raw(session.save_store.get_save_path("teste"), JSON.stringify({"format_version": SaveStore.FORMAT_VERSION, "modules": modules}))
+	var loads: Array[bool] = []
+	var on_loaded := func(_slot: String, from_backup: bool) -> void: loads.append(from_backup)
+	EventBus.game_loaded.connect(on_loaded)
+	session.clock.advance(99.0)
+	assert_eq(session.load_game("teste"), OK)
+	EventBus.game_loaded.disconnect(on_loaded)
+	assert_eq(loads, [true] as Array[bool])
+	var start: float = session.clock.settings.start_time_of_day * session.clock.settings.day_length_seconds
+	assert_almost_eq(session.clock.elapsed_seconds, start + 10.0, 0.001)
+
+
+# REGRA: PER-002
+func test_newer_main_save_never_falls_back_to_backup() -> void:
+	session.save_game("teste")
+	session.save_game("teste")
+	_write_raw(session.save_store.get_save_path("teste"), JSON.stringify({"format_version": SaveStore.FORMAT_VERSION + 1, "modules": {}}))
+	var before: float = session.clock.elapsed_seconds
+	session.clock.advance(5.0)
+	assert_eq(session.load_game("teste"), ERR_INVALID_DATA)
+	assert_almost_eq(session.clock.elapsed_seconds, before + 5.0, 0.001)
 
 
 func test_missing_module_aborts_load() -> void:

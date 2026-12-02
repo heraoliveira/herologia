@@ -23,7 +23,9 @@ Os testes fazem parte da arquitetura: cada módulo nasce com os testes das regra
 | `tools/check_docs.py` (Python 3) | Conferir a documentação | Criado |
 | Ferramenta de captura (`-- --capture=PASTA`) | Capturas dos cenários do protótipo e conferência de integração | Criada na F1 |
 | Medição (`-- --benchmark=ARQUIVO`, `tools/benchmark_renderers.ps1`) | Tempo de quadro com luzes e criaturas, nos dois renderizadores | Criada na F1 |
-| `tools/art/gen_prototype_art.py` (Python 3 com Pillow) | Regerar a arte provisória | Criado na F1 |
+| `tools/art/gen_prototype_art.py` (Python 3 com Pillow) | Regerar a arte provisória que resta (personagem, criatura, poste) | Criado na F1 |
+| `tools/art/gen_terrain.py`, `gen_vegetation.py`, `gen_buildings.py` (Python 3 com Pillow e numpy) | Regerar a arte procedural de `assets/generated/` (ADR 0014) | Criados na F1 |
+| Saves de exemplo (`tests/fixtures/saves/format_vN/`) | Um save por versão de formato, que precisa continuar carregando (PER-002) | Criado na F1 (versão 1) |
 | Profiler e monitores do Godot | Testes de desempenho | Uso a partir da Fase 1 |
 
 Nenhuma outra dependência de teste deve entrar sem ADR. Se surgir necessidade (por exemplo, testes de propriedade ou de captura de tela), registre a recomendação antes de instalar.

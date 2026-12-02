@@ -52,10 +52,20 @@ static func build_defaults() -> Dictionary[StringName, Array]:
 	}
 
 
+## Se as ferramentas de desenvolvimento existem nesta build. Em builds de distribuição
+## (exportadas sem depuração) as ações `debug_*` nem são registradas (ACE-001).
+static func debug_tools_enabled() -> bool:
+	return OS.is_debug_build()
+
+
 ## Registra (ou restaura) o mapa padrão no InputMap.
-static func register_defaults() -> void:
+static func register_defaults(include_debug: bool = debug_tools_enabled()) -> void:
 	var defaults := build_defaults()
 	for action: StringName in defaults:
+		if action in DEBUG_ACTIONS and not include_debug:
+			if InputMap.has_action(action):
+				InputMap.erase_action(action)
+			continue
 		if not InputMap.has_action(action):
 			InputMap.add_action(action, DEADZONE)
 		InputMap.action_erase_events(action)

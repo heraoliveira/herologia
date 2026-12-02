@@ -4,15 +4,15 @@ extends RefCounted
 ##
 ## A célula (x, y) é desenhada como um losango com o centro em
 ## ((x - y) * largura / 2, (x + y) * altura / 2). É o mesmo arranjo do layout
-## "diamond down" do TileMapLayer, a confirmar por teste de integração na Fase 1.
+## "diamond down" do TileMapLayer (confirmado em tests/integration/world/test_iso_math_tilemap.gd).
 ##
 ## Regras: VIS-001 (projeção) e VIS-003 (elevação), em docs/REGRAS.md.
-## Decisão: docs/decisions/0002-logica-e-apresentacao-2-5d.md.
+## Decisões: docs/decisions/0002-logica-e-apresentacao-2-5d.md e 0012-solucao-2-5d.md.
 
-## Tamanho do losango de uma célula, em pixels (premissa PA-02).
+## Tamanho do losango de uma célula, em pixels (VIS-001).
 const TILE_SIZE := Vector2i(32, 16)
 
-## Quanto um nível de elevação sobe o sprite, em pixels (premissa PA-03).
+## Quanto um nível de elevação sobe o sprite, em pixels (VIS-003).
 const ELEVATION_STEP_PX: int = 16
 
 

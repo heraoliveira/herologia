@@ -6,11 +6,7 @@ extends GameDefinition
 @export var name_key: String = ""
 ## Área ocupada em células, na orientação 0 (CON-001).
 @export var footprint: Vector2i = Vector2i.ONE
-## Altura visual em pixels, usada pela apresentação provisória e pela oclusão.
-@export_range(4, 256, 1) var visual_height: int = 32
-## Cor-base da arte provisória gerada por código.
-@export var placeholder_color: Color = Color(0.55, 0.42, 0.3)
-## Nome da arte gerada em assets/generated/buildings/ (ADR 0014). Vazio = desenho provisório.
+## Nome da arte gerada em assets/generated/buildings/ (ADR 0014), com as quatro rotações (CON-004).
 @export var art_name: String = ""
 ## Se a estrutura bloqueia luz (LightOccluder2D).
 @export var occludes_light: bool = true
@@ -26,4 +22,6 @@ func _validate_fields() -> PackedStringArray:
 		problems.append("footprint precisa ter pelo menos 1 × 1")
 	if name_key.is_empty():
 		problems.append("name_key vazio (GER-006)")
+	if art_name.is_empty():
+		problems.append("art_name vazio: toda rotação precisa de representação visual (CON-004)")
 	return problems

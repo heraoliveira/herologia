@@ -20,6 +20,8 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 **Revisões de 01/12/2026:** na primeira, a direção aprovou as propostas e premissas anteriores, com exceções; na segunda, aprovou todas as decisões que estavam abertas (P-22 a P-32, requisitos da base à distância, dificuldade, ameaças, taxonomia). O protótipo técnico (F1) validou as premissas de projeção, coordenadas e elevação e decidiu o renderizador. Os estados abaixo refletem as duas revisões e o protótipo. **Números citados nas regras (espaços, limites, percentuais, durações) são parâmetros provisórios de protótipo:** a estrutura da regra vale, o número depende de testes (PD-05) e fica em dados, nunca no código.
 
+**Revisão da F1 (01/12/2026):** regras aprovadas no design que ainda não estavam reproduzidas aqui entraram (CRI-010, PRG-005, PRG-006, MUN-008, MUN-009 e ACE-007), TMP-003 ganhou os requisitos R1 a R12, MUN-005 e DIF-001 ganharam os detalhes aprovados, e CRI-004 ganhou a lista de origens. Duas regras nasceram da implementação e estão como **Propostas**, aguardando a direção: o motivo "alguém no caminho" de CON-002 e o comportamento da criatura companheira (CRI-011).
+
 ## Prefixos
 
 | Prefixo | Domínio | Prefixo | Domínio |
@@ -228,6 +230,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### CRI-004 · Classificação das espécies em dados
 **Estado:** Definido (P-30, aprovada em 01/12/2026); as listas ficam em dados e podem ser ajustadas antes do balanceamento
 - **Regra:** a espécie declara em dados as **afinidades de combate** (1 ou 2, ou Neutro), a **família** (1), a **origem** (1) e as **capacidades** (0 ou mais). Nenhuma dessas listas é fixa no código.
+- **Origens (P-22):** Natural (a maioria, com ecossistema e hábitos de dia e de noite próprios), Alterada (variante de uma espécie natural tocada por influência sobrenatural: mantém a família, ganha ou troca uma afinidade e um traço), Manifestação (forma de uma força sobrenatural, com condições especiais de vínculo), Regional ou de tradição, e Rara histórica (ligada a um acontecimento mítico). A origem é um campo separado da família: uma fera Alterada continua sendo uma fera.
 - **Validação:** a validação de dados recusa espécie sem família, com mais de 2 afinidades ou com identificadores inexistentes.
 
 ### CRI-005 · Equipe ativa
@@ -249,6 +252,16 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### CRI-009 · Seres que não são capturáveis
 **Estado:** Definido (P-22)
 - **Regra:** a definição de espécie indica se ela pode ser vinculada. Divindades e seres sagrados de tradições religiosas vivas nunca são vinculáveis.
+
+### CRI-010 · Criação de criaturas
+**Estado:** Definido (P-28); entra depois da administração da base (estágio D), para não pesar a primeira versão
+- **Regra:** há duas formas. (1) Criaturas vinculadas da mesma espécie, ou de espécies compatíveis, geram ovos ou filhotes numa estrutura própria da base; o filhote herda traços dentro de limites e começa com afinidade alta. (2) Filhotes selvagens encontrados no mundo podem ser criados na base em vez de capturados.
+- **Restrições:** sem mutação aleatória descontrolada; traços herdados com teto; o tempo de criação segue o relógio do mundo (TMP-001); o resultado depende de conforto, alimentação e afinidade.
+
+### CRI-011 · Comandos à criatura companheira
+**Estado:** Proposto (P-34, nasceu na F1, aguardando a direção); distâncias provisórias e, na F3, em dados
+- **Regra:** a criatura que acompanha o jogador segue-o; mandada a um ponto, vai até ele pela malha de navegação e espera lá. Ela volta a seguir quando o jogador se afasta mais que a distância em que estava quando ela chegou, somada a uma margem (no protótipo: pelo menos 220 px, margem de 120 px).
+- **Dívida conhecida:** no protótipo as distâncias são constantes de `CompanionCreature`; o modo (seguir ou esperar) não entra no save, e a criatura carregada volta a seguir.
 
 ---
 
@@ -281,6 +294,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### CON-002 · Validação de posicionamento
 **Estado:** Definido · **Origem:** §2.7 B
 - **Regra:** o posicionamento confere terreno, espaço, sobreposição, materiais disponíveis (para construção direta), acesso para trabalhadores, função naquele lugar e compatibilidade de altura e terreno. Uma falha devolve o motivo, para a prévia mostrar ao jogador.
+- **Acréscimo proposto na F1 (Proposto, P-33):** a área também é recusada se o personagem ou uma criatura estiver em cima dela, para ninguém ficar preso dentro de uma estrutura. Implementado na prévia do protótipo (`build.error.actor_in_the_way`).
 - **Validação:** um teste por motivo de recusa.
 
 ### CON-003 · Grade própria
@@ -290,6 +304,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### CON-004 · Rotação
 **Estado:** Definido (§2.7 B e PA-05)
 - **Regra:** estruturas giram em passos de 90°, e a área ocupada gira junto. Uma orientação só é oferecida se tiver representação visual aprovada.
+- **Validação:** a definição de estrutura sem arte é recusada, e um teste confere que toda estrutura tem a arte das quatro rotações (`test_every_building_has_art_for_all_rotations`).
 
 ### CON-005 · Estados da construção
 **Estado:** Definido (§2.7 C e P-11)
@@ -344,6 +359,16 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 **Estado:** Definido · **Origem:** §2.7 G
 - **Regra:** a base tem progressão própria (melhorias, tecnologias, expansão), parcialmente independente do nível do personagem.
 
+### PRG-005 · Conhecimento como progressão
+**Estado:** Definido (P-29)
+- **Regra:** a progressão não é só numérica. Um diário de conhecimento reúne entradas descobertas por exploração (vestígios, inscrições, fragmentos), observação de criaturas (hábitos, condições de vínculo, aptidões) e conversas. Entradas desbloqueiam receitas, estruturas, condições de captura, segredos de mapa e opções de diálogo. Entradas de uma tradição diferente exigem primeiro aprender a ler aquela tradição. Estruturas de pesquisa da base aceleram o estudo.
+- **Interações:** COL, CRI-002 (condições de captura), MUN-002, PER-001 (o diário é persistido).
+
+### PRG-006 · Estágios da base
+**Estado:** Definido (P-24)
+- **Regra:** a base evolui em estágios: **Refúgio → Assentamento → Bastião → Santuário**. Cada estágio é alcançado pela progressão da própria base (pesquisa, estruturas, conhecimento), não pelo nível do personagem. Cada estágio reduz a influência sobrenatural ao redor da base (MUN-008).
+- **Liberdade:** a história nunca impõe planta nem lugar. O jogador escolhe onde construir entre os locais válidos, e cada ato da história pede no máximo uma estrutura-marco, posicionável em qualquer lugar da base.
+
 ---
 
 ## MUN · Mundo, regiões e missões
@@ -366,7 +391,9 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 ### MUN-005 · Ameaças à base configuráveis
 **Estado:** Definido (P-25 e PD-07)
-- **Regra:** ameaças vêm de fauna hostil, influências sobrenaturais, eventos regionais e agentes da história. A frequência e a força seguem a configuração de dificuldade, que permite desligá-las. Com o jogador longe, elas são resolvidas pelas defesas de forma determinística.
+- **Regra:** ameaças vêm de fauna hostil, influências sobrenaturais, eventos regionais e agentes da história. A frequência e a força seguem a configuração de dificuldade, que permite desligá-las. Com o jogador longe, elas são resolvidas pelas defesas de forma determinística e registradas no relatório de retorno (TMP-003, R11).
+- **Configuração padrão:** ataques de fauna e de agentes só acontecem com o jogador na região da base; eventos regionais acontecem sempre, com as garantias de MUN-007.
+- **Defesas:** muros, torres, armadilhas, criaturas com função de guarda, estruturas de purificação e os próprios estágios da base (PRG-006).
 
 ### MUN-006 · Aviso prévio
 **Estado:** Definido (P-25)
@@ -375,6 +402,16 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### MUN-007 · Sem destruição irreversível nem perda arbitrária
 **Estado:** Definido (orientação da direção sobre PD-07 e PD-08)
 - **Regra:** nenhum sistema destrói construções de forma irreversível nem tira progresso de forma arbitrária. Estruturas atingidas ficam Danificadas ou Afetadas e voltam com reparo. Criaturas, pesquisa, conhecimento e progresso de história nunca se perdem. Perdas de estoque, quando houver, são limitadas e controladas pela configuração.
+
+### MUN-008 · Influência sobrenatural nas regiões
+**Estado:** Definido (P-23)
+- **Regra:** cada região tem um estado de influência: quais tradições estão presentes e com que intensidade. A influência muda as criaturas que aparecem (mais espécies Alteradas, CRI-004), os recursos raros, os eventos e o clima. Ela cresce por acontecimentos da história e diminui por ações do jogador (estabilizar a fonte da influência, construir perto uma base, PRG-006).
+- **Interações:** CRI, COL, SOB, MUN-005; o estado é persistido (PER-001) e evolui pelo mesmo relógio (TMP-003).
+
+### MUN-009 · Regiões independentes e escalas
+**Estado:** Definido (P-31)
+- **Regra:** cada região é carregável de forma independente, com dados próprios, para a primeira versão não limitar a expansão. Escalas: o protótipo tem uma região pequena (dois níveis de elevação, um bioma, 3 a 5 espécies); a primeira versão jogável, duas regiões conectadas e de biomas contrastantes (6 a 10 espécies cada, recursos próprios, um ponto de interesse principal e locais para base); o jogo completo cresce por arco, e cada tradição nova traz pelo menos uma região. Os números são provisórios.
+- **Dívida conhecida:** a região do protótipo (`PrototypeRegion`) ainda é montada em código; a partir da F2 as regiões vêm de dados.
 
 ---
 
@@ -402,7 +439,24 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 ### TMP-003 · Regiões fora de foco
 **Estado:** Definido (P-18, P-27 e ADR 0006)
-- **Regra:** a base e as demais regiões continuam evoluindo com o jogador longe, pelo mesmo relógio e sem comportamentos incoerentes nem perdas arbitrárias (MUN-007). A técnica é simular em detalhe só a região ativa e avançar as demais por segmentos de tempo (PRD-002), cumprindo os requisitos R1 a R12 do design.
+- **Regra:** a base e as demais regiões continuam evoluindo com o jogador longe, pelo mesmo relógio e sem comportamentos incoerentes nem perdas arbitrárias (MUN-007). A técnica é simular em detalhe só a região ativa e avançar as demais por segmentos de tempo (PRD-002), cumprindo os requisitos abaixo.
+
+| # | Requisito |
+|---|---|
+| R1 | **Continuidade:** a base produz, consome e descansa com o jogador longe, pelo mesmo relógio do mundo |
+| R2 | **Equivalência:** o resultado ao voltar é o mesmo (contagens exatas) que a simulação detalhada daria nas mesmas condições; só posições de criaturas e detalhes visuais podem variar |
+| R3 | **Ordem dos eventos:** o intervalo é dividido nos instantes em que algo muda (estoque enche, comida acaba, turno termina, ameaça chega); nada acontece fora de ordem |
+| R4 | **Necessidades das criaturas:** energia e alimentação seguem ciclos de trabalho e descanso; com comida acabando, a produtividade cai como na simulação detalhada; nenhuma criatura morre, foge ou é perdida |
+| R5 | **Rotinas e horários:** turnos e restrições de horário dos trabalhadores são respeitados |
+| R6 | **Filas de produção:** a ordem e as reservas de ingredientes se mantêm; uma receita nunca consome ingrediente reservado a outra |
+| R7 | **Estoques:** a capacidade é respeitada; produção sem espaço pausa (PRD-003), não descarta |
+| R8 | **Ameaças:** tratadas conforme MUN-005, com as mesmas garantias |
+| R9 | **Atualização do tempo:** o cálculo acontece ao voltar à região da base e também ao salvar, para o save refletir o estado real |
+| R10 | **Custo controlado:** calcular horas de jogo leva no máximo uma fração de segundo; se não der, o sistema simplifica a granularidade, nunca o resultado |
+| R11 | **Transparência:** ao voltar, um relatório mostra o que foi produzido, consumido e o que aconteceu |
+| R12 | **Trabalho fora da base:** tarefas em outras regiões, se existirem, seguem os mesmos requisitos |
+
+- **Implementação F1:** o salto de tempo de desenvolvimento (`WorldClock.skip_hours`) avança o relógio de uma vez e emite `skipped` com o intervalo, para os sistemas futuros recuperarem o tempo por segmentos.
 
 ### TMP-004 · Sem progresso com o jogo fechado
 **Estado:** Definido (PA-06)
@@ -428,6 +482,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### PER-004 · Carregamento seguro
 **Estado:** Definido (P-12)
 - **Regra:** saves não usam `Resource` nem desserializam objetos. Todo dado é validado antes de virar estado. Um save inválido é recusado inteiro, com mensagem clara, e o jogo oferece o backup mais recente.
+- **Implementação F1:** sem menu de saves, o carregamento rápido usa sozinho o backup mais recente que passar na validação e avisa o jogador (`save.loaded_backup`). Um save de versão mais nova que o jogo nunca é trocado por um backup. Quando existir o menu de saves, a escolha passa ao jogador.
 
 ### PER-005 · Persistência desde a primeira fase
 **Estado:** Definido (P-03)
@@ -439,7 +494,16 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 ### DIF-001 · Configurações independentes
 **Estado:** Definido (P-26 e PD-08)
-- **Regra:** combate, sobrevivência, ameaças à base, penalidade por derrota, perda de recursos e recuperação são configurações independentes. Predefinições só preenchem essas configurações. O jogador pode mudá-las durante a partida.
+- **Regra:** combate, sobrevivência, ameaças à base, penalidade por derrota, perda de recursos e recuperação são configurações independentes. Predefinições (**História**, **Equilibrado**, **Desafiador**, **Personalizado**) só preenchem essas configurações. O jogador pode mudá-las durante a partida.
+
+| Configuração | Opções | O que muda |
+|---|---|---|
+| Combate | Leve, Padrão, Difícil | Dano recebido, agressividade e tempo de reação dos inimigos |
+| Sobrevivência | Desligada, Branda, Padrão, Rigorosa | Velocidade das necessidades e peso das penalidades (SOB) |
+| Ameaças à base | Desligadas, Raras, Padrão, Intensas | Frequência e força (MUN-005) |
+| Penalidade por derrota | Leve, Padrão, Severa | Leve: só reaparecer. Padrão: CMB-006. Severa: os itens não equipados ficam no local da derrota |
+| Perda de recursos | Nunca, Recuperável | Recuperável: o que fica no local da derrota pode ser recuperado por tempo limitado |
+| Recuperação | Normal, Assistida | Assistida: marcador do local da derrota sem prazo e retorno mais rápido |
 - **Interações:** CMB-006, SOB-001, MUN-005. As configurações ficam no save da partida.
 
 ### DIF-002 · Nenhum conteúdo bloqueado por dificuldade
@@ -479,3 +543,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### ACE-006 · Conforto visual
 **Estado:** Definido (P-32)
 - **Regra:** há opções para reduzir ou desligar o tremor de tela e os clarões, e para alternar em vez de segurar ações de pressão contínua.
+
+### ACE-007 · Legendas e contraste
+**Estado:** Definido (P-32)
+- **Regra:** toda fala tem legenda, e há opção de contraste alto para a interface e os indicadores.

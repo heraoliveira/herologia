@@ -22,7 +22,7 @@ hud.night,Noite,Night
 hud.elevation,Nível %d,Level %d
 hud.mode.explore,Explorar,Explore
 hud.mode.build,Construir: %s,Build: %s
-hud.help.explore,"WASD mover · Shift correr · C mandar a criatura · B construir · F5 salvar · F4 carregar · T passar o tempo","WASD move · Shift run · C command creature · B build · F5 save · F4 load · T skip time"
+hud.help.explore,"WASD mover · Shift correr · C mandar a criatura · B construir","WASD move · Shift run · C command creature · B build"
 hud.help.build,"Clique posiciona · R gira · Q troca a estrutura · X remover · botão direito ou B sai","Click places · R rotates · Q next structure · X remove · right click or B exits"
 build.error.actor_in_the_way,Tem alguém no caminho,Someone is in the way
 hud.fps,FPS %d,FPS %d
@@ -36,3 +36,5 @@ time_skip.hours,%d h,%d h
 time_skip.confirm,Passar,Skip
 time_skip.cancel,Cancelar,Cancel
 time_skip.done,%d h se passaram,%d h passed
+hud.help.debug,"F5 salvar · F4 carregar · T passar o tempo","F5 save · F4 load · T skip time"
+save.loaded_backup,"Save principal com problema: carregado o backup mais recente","Main save is damaged: loaded the most recent backup"
