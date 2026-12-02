@@ -90,18 +90,34 @@ func save_game(slot: String = QUICK_SLOT) -> Error:
 	return error
 
 
+## Carrega o save principal do espaço. Se ele estiver ausente, ilegível ou não passar na validação
+## dos módulos, usa o backup mais recente que passar, e avisa (PER-004). Nada muda se nenhum servir.
 func load_game(slot: String = QUICK_SLOT) -> Error:
 	if not active:
 		return ERR_UNCONFIGURED
-	var result := save_store.read(slot)
-	var error := result.error
-	if error == OK:
-		error = apply_save_data(result.modules)
-	if error == OK:
-		EventBus.game_loaded.emit(slot)
-	else:
-		EventBus.persistence_failed.emit(slot, result.message if not result.message.is_empty() else "save.error.invalid_structure")
-	return error
+	if not SaveStore.is_valid_slot(slot):
+		EventBus.persistence_failed.emit(slot, "save.error.invalid_slot")
+		return ERR_INVALID_PARAMETER
+	var first_error := OK
+	var first_message := ""
+	var paths := save_store.candidate_paths(slot)
+	for index: int in paths.size():
+		var result := save_store.read_file(paths[index])
+		var error := result.error
+		var message := result.message
+		if error == OK:
+			error = apply_save_data(result.modules)
+			message = "save.error.invalid_structure"
+		if error == OK:
+			EventBus.game_loaded.emit(slot, index > 0)
+			return OK
+		if index == 0:
+			first_error = error
+			first_message = message
+			if SaveStore.is_newer_version(result):
+				break
+	EventBus.persistence_failed.emit(slot, first_message)
+	return first_error
 
 
 func _process(delta: float) -> void:

@@ -6,6 +6,7 @@ func _building(id: StringName) -> BuildingDefinition:
 	var definition := BuildingDefinition.new()
 	definition.id = id
 	definition.name_key = "test.name"
+	definition.art_name = "test_art"
 	return definition
 
 

@@ -16,8 +16,6 @@ const SAVE_VERSION := 1
 
 var settings: ClockSettings
 var paused: bool = false
-## Multiplicador de velocidade (1 = tempo normal). Usado por ferramentas de desenvolvimento.
-var time_scale: float = 1.0
 
 ## Segundos de jogo decorridos desde o início da partida.
 var elapsed_seconds: float = 0.0
@@ -38,9 +36,8 @@ func get_tick_interval() -> float:
 func advance(real_delta: float) -> int:
 	if paused or real_delta <= 0.0:
 		return 0
-	var delta := real_delta * time_scale
-	elapsed_seconds += delta
-	_accumulator += delta
+	elapsed_seconds += real_delta
+	_accumulator += real_delta
 	var interval := get_tick_interval()
 	var emitted := 0
 	while _accumulator >= interval and emitted < settings.max_ticks_per_frame:

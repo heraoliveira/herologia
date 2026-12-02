@@ -50,7 +50,6 @@ func set_active(value: bool) -> void:
 		return
 	active = value
 	remove_mode = false
-	world.player.input_enabled = true
 	queue_redraw()
 	mode_changed.emit(active)
 

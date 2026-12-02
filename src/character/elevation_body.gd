@@ -5,8 +5,6 @@ extends CharacterBody2D
 ## A posição do nó é o ponto de chão, usado por física e navegação.
 ## O nó `Visual` sobe conforme a altura do terreno; a colisão nunca sai do chão.
 
-const SUBJECT_GROUP := &"occlusion_subject"
-
 @export var movement_id: StringName = &"config.player_movement"
 
 var terrain: TerrainMap
@@ -21,7 +19,7 @@ var facing: int = 2
 
 
 func _ready() -> void:
-	add_to_group(SUBJECT_GROUP)
+	add_to_group(OcclusionFader.SUBJECT_GROUP)
 	movement = DataRegistry.get_definition(movement_id) as MovementSettings
 	if movement == null:
 		push_error("%s: definição '%s' ausente" % [name, movement_id])

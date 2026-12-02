@@ -87,15 +87,30 @@ func read(slot: String) -> ReadResult:
 		invalid.error = ERR_INVALID_PARAMETER
 		invalid.message = "save.error.invalid_slot"
 		return invalid
-	var first := read_file(get_save_path(slot))
-	if first.error == OK or (first.error == ERR_INVALID_DATA and first.message == "save.error.newer_version"):
+	var paths := candidate_paths(slot)
+	var first := read_file(paths[0])
+	if first.error == OK or is_newer_version(first):
 		return first
-	for index: int in range(1, BACKUP_COUNT + 1):
-		var backup := read_file(get_backup_path(slot, index))
+	for index: int in range(1, paths.size()):
+		var backup := read_file(paths[index])
 		if backup.error == OK:
 			backup.used_backup = true
 			return backup
 	return first
+
+
+## Arquivos de um espaço em ordem de preferência: o save principal e depois os backups,
+## do mais recente ao mais antigo (PER-003, PER-004).
+func candidate_paths(slot: String) -> PackedStringArray:
+	var paths := PackedStringArray([get_save_path(slot)])
+	for index: int in range(1, BACKUP_COUNT + 1):
+		paths.append(get_backup_path(slot, index))
+	return paths
+
+
+## Um save de versão mais nova que o jogo nunca é trocado por um backup em silêncio (PER-002).
+static func is_newer_version(result: ReadResult) -> bool:
+	return result.error == ERR_INVALID_DATA and result.message == "save.error.newer_version"
 
 
 ## Lê e valida um arquivo de save específico, aplicando as migrações necessárias.

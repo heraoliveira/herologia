@@ -2,7 +2,8 @@
 """Construções procedurais: cabana de palha, caixote e mureta de pedra (ADR 0014, docs/ARTE.md).
 
 Cada estrutura sai em quatro orientações (r0 a r3, girada de 90° em 90°) em assets/generated/buildings/,
-com um .json que diz onde fica o centro da área ocupada no chão (a origem do nó no jogo).
+com um .json que diz onde fica o centro da área ocupada no chão (a origem do nó no jogo) e o
+retângulo efetivamente desenhado (para a oclusão).
 Uso: python tools/art/gen_buildings.py
 """
 from __future__ import annotations
@@ -263,8 +264,14 @@ def export(name: str, builder, footprint: tuple[int, int], canvas: tuple[int, in
         origin = (width / 2 - center[0], height - 6 - (fx + fy) * 8.0)
         image = iso.render(faces, width, height, origin)
         image = iso.outline(image, darken)
-        Image.fromarray(image, "RGBA").save(OUT / f"{name}_r{rotation}.png")
-        meta[f"r{rotation}"] = {"origin": [origin[0] + center[0], origin[1] + center[1]]}
+        picture = Image.fromarray(image, "RGBA")
+        picture.save(OUT / f"{name}_r{rotation}.png")
+        # bounds: retângulo desenhado (x, y, largura, altura), usado pela oclusão no jogo.
+        left, top, right, bottom = picture.getbbox()
+        meta[f"r{rotation}"] = {
+            "origin": [origin[0] + center[0], origin[1] + center[1]],
+            "bounds": [left, top, right - left, bottom - top],
+        }
     (OUT / f"{name}.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
 
 

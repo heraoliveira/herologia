@@ -26,7 +26,7 @@ func _ready() -> void:
 	add_child(_time_skip)
 	_time_skip.skipped.connect(func(hours: int) -> void: _show_message(tr("time_skip.done") % hours))
 	EventBus.game_saved.connect(func(_slot: String) -> void: _show_message(tr("save.saved")))
-	EventBus.game_loaded.connect(func(_slot: String) -> void: _show_message(tr("save.loaded")))
+	EventBus.game_loaded.connect(func(_slot: String, from_backup: bool) -> void: _show_message(tr("save.loaded_backup" if from_backup else "save.loaded")))
 	EventBus.persistence_failed.connect(func(_slot: String, key: String) -> void: _show_message(tr(key)))
 
 
@@ -69,3 +69,5 @@ func _process(delta: float) -> void:
 		_help.text = tr("hud.help.build_pad" if pad else "hud.help.build")
 	else:
 		_help.text = tr("hud.help.explore_pad" if pad else "hud.help.explore")
+		if not pad and InputActions.debug_tools_enabled():
+			_help.text += " · " + tr("hud.help.debug")

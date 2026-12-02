@@ -1,146 +1,19 @@
 #!/usr/bin/env python3
 """Gera a arte PROVISÓRIA do protótipo técnico (F1) em assets/prototype/.
 
-Não é arte final: serve só para validar escala, projeção, ordenação, oclusão e luz.
+Não é arte final. Restam só o personagem, a criatura e o poste; o terreno, a vegetação e as
+construções já vêm dos geradores procedurais (ADR 0014).
 Reproduzível: mesma semente, mesmas imagens. Uso: python tools/art/gen_prototype_art.py
 """
 from __future__ import annotations
 
-import random
 from pathlib import Path
 
 from PIL import Image
 
 OUT = Path(__file__).resolve().parents[2] / "assets" / "prototype"
-RNG = random.Random(20261201)
 
-GRASS = [(74, 122, 58), (86, 138, 64), (99, 152, 70), (64, 106, 52)]
-# Topo do platô um pouco mais claro que o chão, para o nível de cima se destacar.
-PLATEAU_GRASS = [(96, 146, 70), (108, 160, 76), (120, 172, 82), (84, 132, 62)]
-DIRT = [(132, 98, 66), (146, 110, 74), (118, 86, 58)]
-STONE = [(118, 118, 124), (134, 134, 140), (100, 100, 108), (86, 86, 94)]
-CLIFF_L = [(112, 86, 60), (98, 74, 52)]
-CLIFF_R = [(86, 64, 44), (74, 56, 40)]
 OUTLINE = (40, 32, 28)
-
-
-def in_diamond(x: float, y: float, cx: float, cy: float, hw: float, hh: float) -> bool:
-    return abs(x - cx) / hw + abs(y - cy) / hh <= 1.0
-
-
-def diamond(img: Image.Image, cx: float, cy: float, palette: list, speckle: float = 0.25) -> None:
-    for y in range(img.height):
-        for x in range(img.width):
-            if in_diamond(x + 0.5, y + 0.5, cx, cy, 16, 8):
-                color = palette[0]
-                if RNG.random() < speckle:
-                    color = RNG.choice(palette[1:])
-                img.putpixel((x, y), color + (255,))
-
-
-def ground_tiles() -> None:
-    sheet = Image.new("RGBA", (32 * 4, 16), (0, 0, 0, 0))
-    for index, (palette, speckle) in enumerate([(GRASS, 0.22), (GRASS, 0.35), (DIRT, 0.3), (STONE, 0.35)]):
-        tile = Image.new("RGBA", (32, 16), (0, 0, 0, 0))
-        diamond(tile, 16, 8, palette, speckle)
-        if index == 1:  # flores
-            for _ in range(3):
-                x, y = RNG.randint(9, 22), RNG.randint(5, 10)
-                if in_diamond(x + 0.5, y + 0.5, 16, 8, 16, 8):
-                    tile.putpixel((x, y), (232, 214, 120, 255))
-        if index == 3:  # rachaduras
-            for x, y in [(12, 7), (13, 8), (14, 8), (19, 6), (20, 7)]:
-                tile.putpixel((x, y), STONE[3] + (255,))
-        sheet.paste(tile, (index * 32, 0))
-    sheet.save(OUT / "ground_tiles.png")
-
-
-def block_tile(kind: str) -> Image.Image:
-    """Bloco de 32 x 32: topo (losango de 32 x 16) e faces laterais de 16 px.
-
-    kind: 'block' (plano), 'ramp_low' (sobe de 0 a 8) ou 'ramp_high' (sobe de 8 a 16).
-    O centro do topo do bloco plano fica em (16, 8).
-    """
-    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    # Altura de cada canto do topo, em pixels acima do chão do bloco (base em y = 24 no centro).
-    if kind == "block":
-        h_left, h_top, h_right, h_bottom = 16, 16, 16, 16
-    elif kind == "ramp_low":
-        h_left, h_top, h_right, h_bottom = 0, 0, 8, 8
-    else:
-        h_left, h_top, h_right, h_bottom = 8, 8, 16, 16
-    base = {"left": (0, 24), "top": (16, 16), "right": (32, 24), "bottom": (16, 32)}
-    corners = {
-        "left": (0, 24 - h_left),
-        "top": (16, 16 - h_top),
-        "right": (32, 24 - h_right),
-        "bottom": (16, 32 - h_bottom),
-    }
-
-    def inside(poly, x, y):
-        # ponto em polígono convexo (ordem horária)
-        sign = None
-        for i in range(len(poly)):
-            x1, y1 = poly[i]
-            x2, y2 = poly[(i + 1) % len(poly)]
-            cross = (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)
-            if abs(cross) < 1e-9:
-                continue
-            s = cross > 0
-            if sign is None:
-                sign = s
-            elif s != sign:
-                return False
-        return True
-
-    left_face = [corners["left"], corners["bottom"], base["bottom"], base["left"]]
-    right_face = [corners["bottom"], corners["right"], base["right"], base["bottom"]]
-    top_face = [corners["left"], corners["top"], corners["right"], corners["bottom"]]
-    for y in range(32):
-        for x in range(32):
-            px, py = x + 0.5, y + 0.5
-            if inside(top_face, px, py):
-                top_palette = PLATEAU_GRASS if kind == "block" else DIRT
-                color = top_palette[0] if RNG.random() > 0.22 else RNG.choice(top_palette[1:])
-                img.putpixel((x, y), color + (255,))
-            elif inside(left_face, px, py):
-                color = CLIFF_L[0] if (y + x // 3) % 5 else CLIFF_L[1]
-                img.putpixel((x, y), color + (255,))
-            elif inside(right_face, px, py):
-                color = CLIFF_R[0] if (y + x // 3) % 5 else CLIFF_R[1]
-                img.putpixel((x, y), color + (255,))
-    return img
-
-
-def block_tiles() -> None:
-    sheet = Image.new("RGBA", (32 * 3, 32), (0, 0, 0, 0))
-    for index, kind in enumerate(["block", "ramp_low", "ramp_high"]):
-        sheet.paste(block_tile(kind), (index * 32, 0))
-    sheet.save(OUT / "block_tiles.png")
-
-
-def tree() -> None:
-    img = Image.new("RGBA", (32, 48), (0, 0, 0, 0))
-    leaves = [(52, 102, 48), (64, 120, 56), (80, 140, 64), (40, 82, 40)]
-    trunk = [(98, 70, 46), (78, 56, 38)]
-    for y in range(34, 46):
-        for x in range(14, 18):
-            img.putpixel((x, y), (trunk[0] if x < 16 else trunk[1]) + (255,))
-    cx, cy, rx, ry = 16, 20, 13, 15
-    for y in range(48):
-        for x in range(32):
-            d = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2
-            if d <= 1.0:
-                if d > 0.82:
-                    color = leaves[3]
-                elif (x - cx) + (y - cy) < -8:
-                    color = leaves[2]
-                elif (x - cx) + (y - cy) > 6:
-                    color = leaves[0]
-                else:
-                    color = leaves[1] if RNG.random() > 0.15 else leaves[0]
-                img.putpixel((x, y), color + (255,))
-    img.save(OUT / "tree.png")
 
 
 def lamp() -> None:
@@ -266,9 +139,6 @@ def creature_sheet() -> None:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    ground_tiles()
-    block_tiles()
-    tree()
     lamp()
     character_sheet()
     creature_sheet()

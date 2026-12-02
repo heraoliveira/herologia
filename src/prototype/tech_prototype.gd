@@ -64,6 +64,8 @@ func ground_point_of(screen_point: Vector2) -> Vector2:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"creature_command") and not build_controller.active:
 		companion.command_to(ground_point_of(player.aim_screen_point))
+	elif not InputActions.debug_tools_enabled():
+		return
 	elif event.is_action_pressed(&"debug_quick_save"):
 		GameSession.save_game()
 	elif event.is_action_pressed(&"debug_quick_load"):
@@ -177,6 +179,8 @@ func _rebuild_navigation() -> void:
 
 
 func _attach_debug_tools() -> void:
+	if not InputActions.debug_tools_enabled():
+		return
 	# Também pela configuração local `override.cfg` (fora do Git), para rodar pelo editor.
 	var benchmark_output := str(ProjectSettings.get_setting("herologia/debug/benchmark_output", ""))
 	if not benchmark_output.is_empty():

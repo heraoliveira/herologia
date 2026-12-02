@@ -17,7 +17,7 @@ Opção 2:
 - Toda ação é uma entrada do `InputMap` com atalho de teclado ou mouse e de gamepad. Scripts consultam só ações.
 - A mira é uma direção, produzida pelo mouse ou pelo analógico direito, conforme o dispositivo usado por último.
 - Toda tela é navegável por foco.
-- Um serviço `Settings` no núcleo carrega e aplica as preferências (`user://settings.cfg`): remapeamento, escala de interface, tamanho de texto, contraste, tremor e clarões.
+- Um serviço `Settings` no núcleo carrega e aplica as preferências (`user://settings.json`; era `settings.cfg` até a revisão da F1, ver abaixo): remapeamento, escala de interface, tamanho de texto, contraste, tremor e clarões.
 - A interface usa um `Theme` com tamanhos derivados de uma escala base.
 
 ## Justificativa
@@ -27,3 +27,8 @@ São recursos nativos do Godot. Mantê-los desde a F1 é mais barato que adaptar
 - O protótipo técnico já valida o movimento e a mira com gamepad.
 - Toda ação nova precisa dos dois atalhos, ou o teste falha.
 - Ícones de botões precisam variar conforme o dispositivo (teclado ou gamepad), o que gera um pequeno conjunto de arte de interface.
+
+## Revisão (01/12/2026, revisão da F1)
+
+As preferências passaram de `ConfigFile` para JSON. O formato de texto do `ConfigFile` aceita `Object(...)`, e um teste confirmou que um arquivo forjado chega a executar um script ao ser lido. Em JSON o arquivo só tem dados, como o save (PER-004). Nenhuma preferência publicada se perdeu: o formato antigo só existiu durante o desenvolvimento da F1.
+

@@ -11,11 +11,28 @@ func before_each() -> void:
 	hut.id = &"building.test_hut"
 	hut.name_key = "test.hut"
 	hut.footprint = Vector2i(2, 3)
+	hut.art_name = "test_hut"
 	registry.register(hut, "teste")
 	base = BaseState.new(registry)
 	for y: int in range(0, 8):
 		for x: int in range(0, 8):
 			base.grid.set_terrain_cell(Vector2i(x, y), true, 0)
+
+
+# REGRA: GER-002
+func test_instances_of_one_definition_evolve_independently() -> void:
+	var definition := base.get_definition(&"building.test_hut")
+	var first := base.place(&"building.test_hut", Vector2i(0, 0), 0).instance
+	var second := base.place(&"building.test_hut", Vector2i(4, 0), 1).instance
+	assert_ne(first.id, second.id)
+	assert_eq(first.rotation, 0)
+	assert_eq(second.rotation, 1)
+	assert_eq(base.grid.get_occupied_cells(first.id).size(), 6)
+	base.remove(first.id)
+	assert_not_null(base.get_building(second.id))
+	assert_eq(base.grid.get_occupied_cells(second.id).size(), 6)
+	# A definição não muda com o que acontece às instâncias.
+	assert_eq(definition.footprint, Vector2i(2, 3))
 
 
 # REGRA: CON-001

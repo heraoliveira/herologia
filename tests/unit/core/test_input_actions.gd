@@ -25,6 +25,17 @@ func test_registered_actions_exist_in_input_map() -> void:
 		assert_gt(InputMap.action_get_events(action).size(), 0, String(action))
 
 
+# REGRA: ACE-001
+func test_debug_actions_are_left_out_of_distribution_builds() -> void:
+	InputActions.register_defaults(false)
+	for action: StringName in InputActions.DEBUG_ACTIONS:
+		assert_false(InputMap.has_action(action), String(action))
+	assert_true(InputMap.has_action(&"move_left"))
+	InputActions.register_defaults(true)
+	for action: StringName in InputActions.DEBUG_ACTIONS:
+		assert_true(InputMap.has_action(action), String(action))
+
+
 # REGRA: ACE-002
 func test_binding_codec_round_trip() -> void:
 	for event: InputEvent in [InputActions._key(KEY_F), InputActions._mouse(MOUSE_BUTTON_RIGHT), InputActions._button(JOY_BUTTON_X), InputActions._axis(JOY_AXIS_LEFT_Y, -0.7)]:
@@ -42,7 +53,7 @@ func test_codec_rejects_invalid_data() -> void:
 
 # REGRA: ACE-002
 func test_remapped_binding_survives_reload_from_disk() -> void:
-	var path := "user://test_settings_%s.cfg" % InstanceId.generate()
+	var path := "user://test_settings_%s.json" % InstanceId.generate()
 	InputActions.register_defaults()
 	InputMap.action_erase_events(&"interact")
 	InputMap.action_add_event(&"interact", InputActions._key(KEY_F))
@@ -58,4 +69,22 @@ func test_remapped_binding_survives_reload_from_disk() -> void:
 	assert_eq(events.size(), 2)
 	assert_true(events[0].is_match(InputActions._key(KEY_F), true))
 	InputActions.register_defaults()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+# REGRA: ACE-002
+# Preferências são dados, nunca objetos: um arquivo forjado com Object(...) é recusado (PER-004).
+func test_settings_file_with_objects_or_wrong_shape_is_refused() -> void:
+	var path := "user://test_settings_%s.json" % InstanceId.generate()
+	for text: String in [
+		'[input]\nmove_left=Object(RefCounted,"script":null)\n',
+		'["não", "é", "dicionário"]',
+		'{"input": 3}',
+	]:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(text)
+		file.close()
+		var settings := PlayerSettings.new(path)
+		assert_ne(settings.load_from_disk(), OK, text)
+		assert_eq(settings.get_value("input", "move_left", "padrão"), "padrão", text)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

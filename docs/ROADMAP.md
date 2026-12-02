@@ -40,14 +40,14 @@ As decisões ainda pendentes que bloqueiam fases aparecem em "Bloqueios" em cada
 ## Estágio A · Protótipo técnico
 
 ### F1 · Protótipo técnico 2.5D e núcleo (concluída em 01/12/2026)
-- **Resultado:** núcleo, entrada com gamepad, grade de construção com rotação e recusa, terreno com dois níveis e rampa, penhascos, ordenação e oclusão, luz e sombra, dia e noite, criatura navegando pela rampa, save e load, ferramenta de captura e medição. 76 testes automatizados passando. Renderizador decidido (ADR 0011) e solução 2.5D validada (ADR 0012).
+- **Resultado:** núcleo, entrada com gamepad, grade de construção com rotação e recusa, terreno com dois níveis e rampa, penhascos, ordenação e oclusão, luz e sombra, dia e noite, criatura navegando pela rampa, save e load, ferramenta de captura e medição. 84 testes automatizados passando. Renderizador decidido (ADR 0011) e solução 2.5D validada (ADR 0012).
 - **Teste manual da direção (01/12/2026):** movimento, mira, criatura, construção e save aprovados. Correções feitas em seguida: carregar no F4 (no editor, o F9 também pausava o jogo); arte das quatro rotações; modo remover no modo de construção (X ou Y); painel de passar o tempo de 1 a 48 horas (T); a criatura mandada para longe espera lá em vez de voltar na hora.
 - **Arte (premissa, 01/12/2026):** a direção de arte está definida (`docs/ARTE.md`) e a primeira rodada procedural virou a base visual. A partir daqui, cada fase gera pelos geradores de `tools/art/` a arte do que entrega (personagem e criatura na F2 e F3, recursos na F2, e assim por diante). Rodadas só de refinamento ficam para o fim do estágio B, antes de avaliar o loop, e para o polimento do estágio E.
 - **Ficou para depois, sem bloquear a F2:** revisão visual da direção no checklist `tests/manual/visual_2_5d.md`; teste com gamepad físico; medição numa máquina modesta (adiada para o estágio E por decisão da direção); tela de remapeamento (a lógica existe e está testada; a interface entra com as opções de acessibilidade na F9).
 - **Objetivo:** validar a integração entre movimentação, profundidade, iluminação, construção, navegação, entrada e salvamento, e criar o núcleo que todas as fases usam.
 - **Funcionalidades:**
   - Instalar o GUT e rodar a suíte existente.
-  - Núcleo: `EventBus`, `WorldClock` com ticks e pausa, `DataRegistry` com validação, `SaveService` com escrita atômica e versão de formato, `GameSession`.
+  - Núcleo: `EventBus`, `WorldClock` com ticks e pausa, `DataRegistry` com validação, `SaveStore` com escrita atômica, backups e versão de formato, `GameSession`.
   - Entrada: todas as ações no `InputMap` com teclado e mouse e gamepad (ACE-001), mira por mouse e analógico, remapeamento salvo.
   - Cena de teste: terreno com dois níveis de elevação, personagem em 8 direções e câmera, árvore e construção com oclusão, uma luz dinâmica com sombras, ciclo de dia e noite simples.
   - Grade de construção mínima: um objeto posicionado, girado e recusado em célula ocupada.

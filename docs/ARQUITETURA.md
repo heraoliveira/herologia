@@ -132,7 +132,7 @@ Ver [ADR 0004](decisions/0004-modelagem-de-dados.md).
 | Instância dinâmica | Classe `RefCounted` com `to_save_data()` e `from_save_data()` | Estado do módulo | Sim | Sim |
 | Estado temporário | Campos de nó ou de domínio marcados como transitórios | Adaptadores | Sim | Não |
 | Dado derivado | Calculado sob demanda ou em cache invalidável | Domínio | Sim | Não (é recalculado) |
-| Preferências do jogador | `ConfigFile` | `user://settings.cfg` | Sim | Sim, fora do save |
+| Preferências do jogador | JSON | `user://settings.json` | Sim | Sim, fora do save |
 
 - **Identificadores:** definições usam `categoria.nome`; instâncias, um ID gerado de 32 caracteres hexadecimais (GER-003).
 - **Relacionamentos:** sempre por ID. Uma instância de criatura guarda `species_id`, nunca a referência ao `Resource`; a referência é resolvida pelo `DataRegistry`.
@@ -170,7 +170,7 @@ Ver [ADR 0002](decisions/0002-logica-e-apresentacao-2-5d.md) e as regras VIS-001
 Ver [ADR 0009](decisions/0009-entrada-e-acessibilidade.md) e as regras ACE-001 a ACE-006.
 - Toda entrada passa por ações do `InputMap`, com atalhos de teclado e mouse e de gamepad desde a F1. Nenhum script lê teclas ou botões diretamente.
 - A mira tem dois modos: posição do mouse ou direção do analógico direito. O personagem recebe só a direção da mira, não o dispositivo.
-- Preferências do jogador (remapeamento, escala de interface, tamanho de texto, contraste, tremor e clarões) ficam em `user://settings.cfg`, fora do save, e são aplicadas pelo `Settings` do núcleo.
+- Preferências do jogador (remapeamento, escala de interface, tamanho de texto, contraste, tremor e clarões) ficam em `user://settings.json`, fora do save, e são aplicadas pelo `Settings` do núcleo.
 - A interface usa um `Theme` com tamanhos derivados de uma escala base e navegação por foco em todas as telas.
 
 ## 9. Inicialização
@@ -191,7 +191,7 @@ Ver [ADR 0005](decisions/0005-persistencia.md) e as regras PER-001 a PER-005.
 - Cada participante do save implementa o contrato: uma chave fixa (`"clock"`, `"base"`, `"player"`...), `to_save_data() -> Dictionary` com só tipos JSON (números, textos, booleanos, listas e dicionários), `validate_save_data(data) -> Error`, que confere sem mudar nada, e `load_save_data(data) -> Error`. A versão do formato de cada módulo vai dentro do próprio dicionário (`"version"`).
 - Serviços de domínio são registrados pela `GameSession`; participantes de cena (jogador, criatura) se registram ao entrar na árvore e saem ao sair. Uma partida nova troca só os serviços de domínio.
 - O `SaveStore` monta um documento `{format_version, game_version, saved_at, modules: {...}}`, grava em `user://saves/<slot>/save.json` de forma atômica e mantém três backups.
-- Carregar: lê o arquivo (com retorno aos backups se o principal estiver corrompido) → valida a estrutura → aplica migrações em ordem → cada participante valida a sua parte → só então todos aplicam. Qualquer falha cancela o carregamento inteiro.
+- Carregar: lê o arquivo → valida a estrutura → aplica migrações em ordem → cada participante valida a sua parte → só então todos aplicam. Qualquer falha cancela aquele arquivo inteiro, e a `GameSession` tenta os backups do mais recente ao mais antigo; se usar um, avisa (`EventBus.game_loaded` com `from_backup`). Um save de versão mais nova que o jogo nunca é trocado por um backup.
 - Migrações ficam em `src/core/save/migrations/`, uma por versão, e cada uma tem um save de exemplo em `tests/fixtures/saves/`.
 - Nunca se salva referência a nó, `NodePath`, `Resource` ou `Object`.
 
@@ -199,7 +199,8 @@ Ver [ADR 0005](decisions/0005-persistencia.md) e as regras PER-001 a PER-005.
 
 | Risco | Tratamento |
 |---|---|
-| Save modificado executando código | Saves em JSON; nenhum `Resource` ou objeto desserializado (PER-004) |
+| Save ou preferências modificados executando código | Saves e preferências em JSON; nenhum `Resource`, `ConfigFile` ou objeto desserializado (PER-004). Na F1 foi confirmado que um `ConfigFile` forjado executa script ao ser lido; por isso as preferências saíram dele |
+| Ferramentas de desenvolvimento em builds públicas | Ações `debug_*`, captura e medição só existem em builds de depuração (`InputActions.debug_tools_enabled()`) |
 | Save corrompido por queda de energia | Escrita atômica e backups (PER-003) |
 | Estados inválidos | Operações atômicas com motivo de falha (GER-005); validação no carregamento |
 | Dados de definição inconsistentes | Validação do `DataRegistry` no início e em teste |
@@ -258,7 +259,7 @@ herologia/
 │   ├── unit/              ✅ core, base, shared, world
 │   ├── integration/       ✅ data, persistence, world
 │   ├── manual/            ✅ checklist visual 2.5D
-│   ├── fixtures/          ⏳ F2  saves de exemplo por versão (o primeiro formato publicado é o da F2)
+│   ├── fixtures/          ✅ saves de exemplo por versão de formato (PER-002)
 │   └── results/           Resultados locais de medição e captura (ignorados)
 ├── tools/                 ✅ testes, documentação, arte provisória, medição (ignorados pelo Godot)
 └── privado/               Fora do Git e ignorado pelo Godot

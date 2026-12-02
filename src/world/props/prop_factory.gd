@@ -1,7 +1,8 @@
 class_name PropFactory
 extends RefCounted
-## Cria objetos fixos do cenário do protótipo (árvore, poste de luz) com colisão no chão,
-## oclusor de luz e oclusão visual. Arte provisória (assets/prototype).
+## Cria objetos fixos do cenário do protótipo (árvores, arbustos, poste de luz) com colisão no
+## chão, oclusor de luz e oclusão visual. Vegetação com a arte gerada (ADR 0014); o poste ainda
+## usa a arte provisória de assets/prototype.
 
 const COLLISION_LAYER := 1
 
