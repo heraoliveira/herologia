@@ -11,6 +11,7 @@ var _status := Label.new()
 var _help := Label.new()
 var _message := Label.new()
 var _message_timer: float = 0.0
+var _time_skip := TimeSkipPanel.new()
 
 
 func _ready() -> void:
@@ -22,9 +23,16 @@ func _ready() -> void:
 	_status.position = Vector2(6, 4)
 	_help.position = Vector2(6, 340)
 	_message.position = Vector2(260, 20)
+	add_child(_time_skip)
+	_time_skip.skipped.connect(func(hours: int) -> void: _show_message(tr("time_skip.done") % hours))
 	EventBus.game_saved.connect(func(_slot: String) -> void: _show_message(tr("save.saved")))
 	EventBus.game_loaded.connect(func(_slot: String) -> void: _show_message(tr("save.loaded")))
 	EventBus.persistence_failed.connect(func(_slot: String, key: String) -> void: _show_message(tr(key)))
+
+
+## Abre o painel de passar o tempo (ferramenta de desenvolvimento).
+func open_time_skip() -> void:
+	_time_skip.open()
 
 
 func _show_message(text: String) -> void:
@@ -47,7 +55,10 @@ func _process(delta: float) -> void:
 	lines.append(tr("hud.elevation") % world.player.elevation)
 	var build := world.build_controller
 	if build.active:
-		lines.append(tr("hud.mode.build") % tr(build.get_selected_name_key()))
+		if build.remove_mode:
+			lines.append(tr("hud.mode.remove"))
+		else:
+			lines.append(tr("hud.mode.build") % tr(build.get_selected_name_key()))
 		lines.append(tr(build.reason_key))
 	else:
 		lines.append(tr("hud.mode.explore"))

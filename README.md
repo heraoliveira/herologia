@@ -30,8 +30,9 @@ Ferramentas de arte e apoio previstas: Aseprite, Krita, Blender, Audacity, Git e
 | Mandar a criatura até o ponto mirado | C ou botão do meio | X |
 | Entrar e sair do modo de construção | B | R3 |
 | Posicionar / girar / trocar estrutura / sair | Clique / R / Q / botão direito | A / RB / LB / B |
-| Salvar / carregar (desenvolvimento) | F5 / F9 durante o jogo | — |
-| Acelerar o tempo (desenvolvimento) | Segurar T | — |
+| Alternar o modo remover (no modo de construção) | X | Y |
+| Salvar / carregar (desenvolvimento) | F5 / F4 durante o jogo (F9 pausa o jogo rodando dentro do editor) | — |
+| Passar o tempo, de 1 a 48 horas (desenvolvimento) | T abre o painel; setas escolhem, Enter confirma, Esc cancela | — |
 
 ## Testes
 

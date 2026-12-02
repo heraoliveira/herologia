@@ -62,6 +62,23 @@ func test_tick_burst_is_capped_but_time_is_kept() -> void:
 	assert_almost_eq(clock.elapsed_seconds, 100.0, 0.0001)
 
 
+# REGRA: TMP-001
+func test_skip_hours_advances_time_of_day_and_day_without_ticks() -> void:
+	var ticks: Array[float] = []
+	var skips: Array[float] = []
+	clock.ticked.connect(func(step: float) -> void: ticks.append(step))
+	clock.skipped.connect(func(seconds: float) -> void: skips.append(seconds))
+	var day := clock.get_day()
+	var time_of_day := clock.get_time_of_day()
+	clock.skip_hours(30.0)
+	assert_eq(clock.get_day(), day + 1 + (1 if time_of_day + 0.25 >= 1.0 else 0))
+	assert_almost_eq(clock.get_time_of_day(), fposmod(time_of_day + 0.25, 1.0), 0.0001)
+	assert_eq(ticks.size(), 0)
+	assert_eq(skips.size(), 1)
+	assert_almost_eq(skips[0], 30.0 / 24.0 * clock.settings.day_length_seconds, 0.0001)
+	assert_eq(clock.skip_hours(0.0), 0.0)
+
+
 # REGRA: PER-001
 func test_save_round_trip() -> void:
 	clock.advance(42.5)

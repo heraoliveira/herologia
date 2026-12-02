@@ -12,7 +12,8 @@ const DEADZONE := 0.25
 const DEVICE_SPECIFIC: Array[StringName] = [&"aim_left", &"aim_right", &"aim_up", &"aim_down"]
 
 ## Ações de desenvolvimento, fora da regra ACE-001. Não existem em builds de distribuição.
-const DEBUG_ACTIONS: Array[StringName] = [&"debug_quick_save", &"debug_quick_load", &"debug_fast_time"]
+## O carregar fica no F4: no editor, o F9 também pausa o jogo incorporado (barra Game).
+const DEBUG_ACTIONS: Array[StringName] = [&"debug_quick_save", &"debug_quick_load", &"debug_time_skip"]
 
 
 ## Ação → lista de eventos padrão.
@@ -39,14 +40,15 @@ static func build_defaults() -> Dictionary[StringName, Array]:
 		&"build_next": [_key(KEY_Q), _button(JOY_BUTTON_LEFT_SHOULDER)],
 		&"build_confirm": [_mouse(MOUSE_BUTTON_LEFT), _button(JOY_BUTTON_A)],
 		&"build_cancel": [_mouse(MOUSE_BUTTON_RIGHT), _button(JOY_BUTTON_B)],
+		&"build_remove_mode": [_key(KEY_X), _button(JOY_BUTTON_Y)],
 		&"creature_command": [_key(KEY_C), _mouse(MOUSE_BUTTON_MIDDLE), _button(JOY_BUTTON_X)],
 		&"aim_left": [_axis(JOY_AXIS_RIGHT_X, -1.0)],
 		&"aim_right": [_axis(JOY_AXIS_RIGHT_X, 1.0)],
 		&"aim_up": [_axis(JOY_AXIS_RIGHT_Y, -1.0)],
 		&"aim_down": [_axis(JOY_AXIS_RIGHT_Y, 1.0)],
 		&"debug_quick_save": [_key(KEY_F5)],
-		&"debug_quick_load": [_key(KEY_F9)],
-		&"debug_fast_time": [_key(KEY_T)],
+		&"debug_quick_load": [_key(KEY_F4)],
+		&"debug_time_skip": [_key(KEY_T)],
 	}
 
 

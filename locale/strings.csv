@@ -22,9 +22,17 @@ hud.night,Noite,Night
 hud.elevation,Nível %d,Level %d
 hud.mode.explore,Explorar,Explore
 hud.mode.build,Construir: %s,Build: %s
-hud.help.explore,"WASD mover · Shift correr · C mandar a criatura · B construir · F5 salvar · F9 carregar · T acelerar o tempo","WASD move · Shift run · C command creature · B build · F5 save · F9 load · T speed up time"
-hud.help.build,"Clique posiciona · R gira · Q troca a estrutura · botão direito ou B sai","Click places · R rotates · Q next structure · right click or B exits"
+hud.help.explore,"WASD mover · Shift correr · C mandar a criatura · B construir · F5 salvar · F4 carregar · T passar o tempo","WASD move · Shift run · C command creature · B build · F5 save · F4 load · T skip time"
+hud.help.build,"Clique posiciona · R gira · Q troca a estrutura · X remover · botão direito ou B sai","Click places · R rotates · Q next structure · X remove · right click or B exits"
 build.error.actor_in_the_way,Tem alguém no caminho,Someone is in the way
 hud.fps,FPS %d,FPS %d
 hud.help.explore_pad,"Analógico mover · L3 correr · X mandar a criatura · R3 construir","Stick move · L3 run · X command creature · R3 build"
-hud.help.build_pad,"A posiciona · RB gira · LB troca a estrutura · B sai","A places · RB rotates · LB next structure · B exits"
+hud.help.build_pad,"A posiciona · RB gira · LB troca a estrutura · Y remover · B sai","A places · RB rotates · LB next structure · Y remove · B exits"
+hud.mode.remove,Remover estrutura,Remove structure
+build.remove.target,Remover esta estrutura,Remove this structure
+build.remove.nothing,Nenhuma estrutura aqui,No structure here
+time_skip.title,Passar o tempo,Skip time
+time_skip.hours,%d h,%d h
+time_skip.confirm,Passar,Skip
+time_skip.cancel,Cancelar,Cancel
+time_skip.done,%d h se passaram,%d h passed

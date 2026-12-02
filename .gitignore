@@ -58,3 +58,6 @@ desktop.ini
 
 # Logs
 *.log
+
+# Arquivos que o app do Claude entrega na pasta do projeto
+/Claude outputs/

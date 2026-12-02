@@ -68,6 +68,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		GameSession.save_game()
 	elif event.is_action_pressed(&"debug_quick_load"):
 		GameSession.load_game()
+	elif event.is_action_pressed(&"debug_time_skip") and not build_controller.active:
+		hud.open_time_skip()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -76,7 +78,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if not GameSession.active:
 		return
-	GameSession.clock.time_scale = 60.0 if Input.is_action_pressed(&"debug_fast_time") else 1.0
 	var darkness := DayNightModulate.darkness(GameSession.clock.get_time_of_day(), GameSession.clock.settings)
 	for lamp: Node in _lamps:
 		PropFactory.update_lamp(lamp, darkness)

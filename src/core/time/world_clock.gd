@@ -7,6 +7,9 @@ extends RefCounted
 
 ## Um tick de simulação de `step_seconds` segundos de jogo.
 signal ticked(step_seconds: float)
+## Um salto de tempo (ferramenta de desenvolvimento): o relógio avança de uma vez, sem ticks.
+## Quem simula por tempo recupera o intervalo inteiro de uma vez, por segmento (TMP-003).
+signal skipped(game_seconds: float)
 
 const SAVE_KEY := "clock"
 const SAVE_VERSION := 1
@@ -48,6 +51,16 @@ func advance(real_delta: float) -> int:
 		# O excedente é descartado do acumulador, nunca do tempo decorrido.
 		_accumulator = minf(_accumulator, interval)
 	return emitted
+
+
+## Avança o relógio em horas de jogo de uma vez. Devolve os segundos de jogo avançados.
+func skip_hours(hours: float) -> float:
+	if hours <= 0.0:
+		return 0.0
+	var game_seconds := hours / 24.0 * settings.day_length_seconds
+	elapsed_seconds += game_seconds
+	skipped.emit(game_seconds)
+	return game_seconds
 
 
 ## Hora do dia de 0 (meia-noite) a 1.

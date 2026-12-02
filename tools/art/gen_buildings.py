@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Construções procedurais: cabana de palha, caixote e mureta de pedra (ADR 0014, docs/ARTE.md).
 
-Cada estrutura sai em duas orientações (r0 e r1 = girada 90°) em assets/generated/buildings/,
+Cada estrutura sai em quatro orientações (r0 a r3, girada de 90° em 90°) em assets/generated/buildings/,
 com um .json que diz onde fica o centro da área ocupada no chão (a origem do nó no jogo).
 Uso: python tools/art/gen_buildings.py
 """
@@ -125,13 +125,17 @@ def hut(width: float, depth: float, wall: float, roof: float, door_on_x: bool, s
     # Paredes visíveis: +y (frente-esquerda) e +x (frente-direita); as de trás ficam escondidas.
     door = (0.38, 0.62, 0.0, 0.66)
     window = (0.35, 0.65, 0.35, 0.62)
-    front_y = planks(w * 22.6, wall, seed, door=None if door_on_x else door, window=window if door_on_x else None)
-    front_x = planks(d * 22.6, wall, seed + 1, door=door if door_on_x else None, window=None if door_on_x else window)
+    # Cada parede é diferente, para a rotação ser visível: porta numa só (+y, ou +x com
+    # door_on_x), janela nas laterais e parede lisa atrás.
+    plus_y = planks(w * 22.6, wall, seed, door=None if door_on_x else door, window=window if door_on_x else None)
+    plus_x = planks(d * 22.6, wall, seed + 1, door=door if door_on_x else None, window=None if door_on_x else window)
+    minus_x = planks(d * 22.6, wall, seed + 2, window=None if door_on_x else window)
+    minus_y = planks(w * 22.6, wall, seed + 3, window=window if door_on_x else None)
     # u ao longo da parede, v de cima (0) para baixo (1)
-    faces += iso.quad((0, d, wall), (w, d, wall), (w, d, 0), (0, d, 0), front_y, "wall")
-    faces += iso.quad((w, d, wall), (w, 0, wall), (w, 0, 0), (w, d, 0), front_x, "wall")
-    faces += iso.quad((0, 0, wall), (0, d, wall), (0, d, 0), (0, 0, 0), front_y, "wall")
-    faces += iso.quad((w, 0, wall), (0, 0, wall), (0, 0, 0), (w, 0, 0), front_x, "wall")
+    faces += iso.quad((0, d, wall), (w, d, wall), (w, d, 0), (0, d, 0), plus_y, "wall")
+    faces += iso.quad((w, d, wall), (w, 0, wall), (w, 0, 0), (w, d, 0), plus_x, "wall")
+    faces += iso.quad((0, 0, wall), (0, d, wall), (0, d, 0), (0, 0, 0), minus_x, "wall")
+    faces += iso.quad((w, 0, wall), (0, 0, wall), (0, 0, 0), (w, 0, 0), minus_y, "wall")
     # Telhado de quatro águas: beiral com avanço de 0,3 célula.
     o = 0.3
     x0, x1, y0, y1 = -o, w + o, -o, d + o
@@ -230,11 +234,28 @@ def swap_axes(faces):
     return rotated
 
 
+def rotate(faces, rotation: int, footprint: tuple[int, int]):
+    """Gira a estrutura em passos de 90° dentro da área ocupada, como BuildGrid.rotated_size:
+    nas rotações ímpares a largura e a profundidade trocam."""
+    width, depth = footprint
+    for _ in range(rotation % 4):
+        rotated = []
+        for face in faces:
+            points = [(depth - p[1], p[0], p[2]) for p in face.points]
+            normal = np.array([-face.normal[1], face.normal[0], face.normal[2]])
+            rotated.append(iso.Face(points, face.uvs, face.material, normal, face.tag))
+        faces = rotated
+        width, depth = depth, width
+    return faces
+
+
 def export(name: str, builder, footprint: tuple[int, int], canvas: tuple[int, int]):
+    """Quatro orientações (r0 a r3), uma por rotação do jogo."""
     meta = {}
-    for rotation in (0, 1):
-        faces = builder(rotation)
-        fx, fy = footprint if rotation == 0 else (footprint[1], footprint[0])
+    base_faces = builder()
+    for rotation in range(4):
+        faces = rotate(base_faces, rotation, footprint)
+        fx, fy = footprint if rotation % 2 == 0 else (footprint[1], footprint[0])
         width, height = canvas
         # Centro da área ocupada no chão = origem do nó no jogo.
         center = ((fx - fy) * 8.0, (fx + fy) * 4.0)
@@ -249,10 +270,9 @@ def export(name: str, builder, footprint: tuple[int, int], canvas: tuple[int, in
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    export("small_hut", lambda r: hut(2, 3, 26, 26, False, 11) if r == 0 else swap_axes(hut(2, 3, 26, 26, False, 11)),
-           (2, 3), (128, 128))
-    export("wooden_crate", lambda r: crate(5), (1, 1), (40, 40))
-    export("low_wall", lambda r: low_wall(2, 9) if False else (iso_wall := (low_wall_y(9) if r == 0 else swap_axes(low_wall_y(9)))), (1, 2), (64, 56))
+    export("small_hut", lambda: hut(2, 3, 26, 26, False, 11), (2, 3), (128, 128))
+    export("wooden_crate", lambda: crate(5), (1, 1), (40, 40))
+    export("low_wall", lambda: low_wall_y(9), (1, 2), (64, 56))
     print("construções geradas em", OUT)
 
 

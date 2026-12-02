@@ -55,11 +55,11 @@ func _build_children() -> void:
 		add_child(_sprite)
 
 
-## Arte gerada para a orientação (r0 ou r1; as orientações 2 e 3 usam a mesma arte).
+## Arte gerada para a orientação (r0 a r3).
 func _create_sprite() -> Sprite2D:
 	if definition.art_name.is_empty():
 		return null
-	var variant := "r%d" % (rotation_index % 2)
+	var variant := "r%d" % posmod(rotation_index, 4)
 	var texture_path := "%s/%s_%s.png" % [ART_DIR, definition.art_name, variant]
 	var meta_path := "%s/%s.json" % [ART_DIR, definition.art_name]
 	if not ResourceLoader.exists(texture_path) or not FileAccess.file_exists(meta_path):
