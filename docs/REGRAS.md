@@ -20,7 +20,9 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 **Revisões de 01/12/2026:** na primeira, a direção aprovou as propostas e premissas anteriores, com exceções; na segunda, aprovou todas as decisões que estavam abertas (P-22 a P-32, requisitos da base à distância, dificuldade, ameaças, taxonomia). O protótipo técnico (F1) validou as premissas de projeção, coordenadas e elevação e decidiu o renderizador. Os estados abaixo refletem as duas revisões e o protótipo. **Números citados nas regras (espaços, limites, percentuais, durações) são parâmetros provisórios de protótipo:** a estrutura da regra vale, o número depende de testes (PD-05) e fica em dados, nunca no código.
 
-**Revisão da F1 (01/12/2026):** regras aprovadas no design que ainda não estavam reproduzidas aqui entraram (CRI-010, PRG-005, PRG-006, MUN-008, MUN-009 e ACE-007), TMP-003 ganhou os requisitos R1 a R12, MUN-005 e DIF-001 ganharam os detalhes aprovados, e CRI-004 ganhou a lista de origens. Duas regras nasceram da implementação e estão como **Propostas**, aguardando a direção: o motivo "alguém no caminho" de CON-002 e o comportamento da criatura companheira (CRI-011).
+**Revisão da F1 (01/12/2026):** regras aprovadas no design que ainda não estavam reproduzidas aqui entraram (CRI-010, PRG-005, PRG-006, MUN-008, MUN-009 e ACE-007), TMP-003 ganhou os requisitos R1 a R12, MUN-005 e DIF-001 ganharam os detalhes aprovados, e CRI-004 ganhou a lista de origens. Duas regras nasceram da implementação: o motivo "alguém no caminho" de CON-002 (P-33) e o comportamento da criatura companheira (CRI-011, P-34).
+
+**Revisão de 02/12/2026:** a direção aprovou P-33 e P-34 (agora Definidas) e **retirou a sobrevivência do jogador** (fome e cansaço): SOB-001 e SOB-002 foram revogadas e a configuração "Sobrevivência" saiu de DIF-001. As necessidades das criaturas (CRI-006, TRB-003) não mudam: são administração da base, não sobrevivência do jogador. Clima e temperatura continuam existindo como efeitos do mundo (MUN-005, MUN-008), sem barra de necessidade no jogador.
 
 ## Prefixos
 
@@ -32,7 +34,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 | CMB | Combate | PRD | Produção, armazenamento e economia da base |
 | COL | Coleta de recursos | PRG | Progressão de atributos e talentos |
 | INV | Inventário e equipamentos | MUN | Mundo, regiões, exploração e missões |
-| SOB | Sobrevivência | TMP | Tempo e simulação |
+| SOB | Sobrevivência (revogado em 02/12/2026) | TMP | Tempo e simulação |
 | PER | Persistência | DIF | Dificuldade e punições |
 | ACE | Entrada e acessibilidade | | |
 
@@ -259,7 +261,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 - **Restrições:** sem mutação aleatória descontrolada; traços herdados com teto; o tempo de criação segue o relógio do mundo (TMP-001); o resultado depende de conforto, alimentação e afinidade.
 
 ### CRI-011 · Comandos à criatura companheira
-**Estado:** Proposto (P-34, nasceu na F1, aguardando a direção); distâncias provisórias e, na F3, em dados
+**Estado:** Definido (P-34, nasceu na F1, aprovado em 02/12/2026); distâncias provisórias e, na F3, em dados
 - **Regra:** a criatura que acompanha o jogador segue-o; mandada a um ponto, vai até ele pela malha de navegação e espera lá. Ela volta a seguir quando o jogador se afasta mais que a distância em que estava quando ela chegou, somada a uma margem (no protótipo: pelo menos 220 px, margem de 120 px).
 - **Dívida conhecida:** no protótipo as distâncias são constantes de `CompanionCreature`; o modo (seguir ou esperar) não entra no save, e a criatura carregada volta a seguir.
 
@@ -294,7 +296,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### CON-002 · Validação de posicionamento
 **Estado:** Definido · **Origem:** §2.7 B
 - **Regra:** o posicionamento confere terreno, espaço, sobreposição, materiais disponíveis (para construção direta), acesso para trabalhadores, função naquele lugar e compatibilidade de altura e terreno. Uma falha devolve o motivo, para a prévia mostrar ao jogador.
-- **Acréscimo proposto na F1 (Proposto, P-33):** a área também é recusada se o personagem ou uma criatura estiver em cima dela, para ninguém ficar preso dentro de uma estrutura. Implementado na prévia do protótipo (`build.error.actor_in_the_way`).
+- **Acréscimo da F1 (Definido, P-33, aprovado em 02/12/2026):** a área também é recusada se o personagem ou uma criatura estiver em cima dela, para ninguém ficar preso dentro de uma estrutura. Implementado na prévia do protótipo (`build.error.actor_in_the_way`).
 - **Validação:** um teste por motivo de recusa.
 
 ### CON-003 · Grade própria
@@ -349,7 +351,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 ### PRG-002 · Papel dos atributos
 **Estado:** Definido (§2.2 e P-04)
-- **Regra:** Força (dano físico, coleta pesada), Agilidade (velocidade, esquiva, movimento com teto), Vitalidade (Vida, Vigor, tolerância), Inteligência (potência mágica, pesquisa, fabricação avançada) e Espírito (Energia e vínculo com criaturas).
+- **Regra:** Força (dano físico, coleta pesada), Agilidade (velocidade, esquiva, movimento com teto), Vitalidade (Vida, Vigor, resistência a efeitos), Inteligência (potência mágica, pesquisa, fabricação avançada) e Espírito (Energia e vínculo com criaturas).
 
 ### PRG-003 · Talentos de base
 **Estado:** Definido · **Origem:** §2.6
@@ -406,7 +408,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### MUN-008 · Influência sobrenatural nas regiões
 **Estado:** Definido (P-23)
 - **Regra:** cada região tem um estado de influência: quais tradições estão presentes e com que intensidade. A influência muda as criaturas que aparecem (mais espécies Alteradas, CRI-004), os recursos raros, os eventos e o clima. Ela cresce por acontecimentos da história e diminui por ações do jogador (estabilizar a fonte da influência, construir perto uma base, PRG-006).
-- **Interações:** CRI, COL, SOB, MUN-005; o estado é persistido (PER-001) e evolui pelo mesmo relógio (TMP-003).
+- **Interações:** CRI, COL, MUN-005; o estado é persistido (PER-001) e evolui pelo mesmo relógio (TMP-003).
 
 ### MUN-009 · Regiões independentes e escalas
 **Estado:** Definido (P-31)
@@ -418,12 +420,13 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ## SOB · Sobrevivência
 
 ### SOB-001 · Sobrevivência ativa e configurável
-**Estado:** Definido (pilar, P-14 revisada e P-26)
-- **Regra:** a sobrevivência fica ativa por padrão. Cada necessidade pode ser abrandada ou desligada pela configuração de dificuldade. O protótipo de gameplay tem Fome e Cansaço; clima e temperatura vêm depois.
+**Estado:** Revogada (02/12/2026, decisão da direção)
+- **Motivo:** a sobrevivência do jogador (fome e cansaço) não combinava com o jogo e deixou de ser pilar. O jogador não tem barras de necessidade.
+- **Regra anterior:** a sobrevivência ficava ativa por padrão, com cada necessidade configurável pela dificuldade; o protótipo de gameplay teria Fome e Cansaço, e clima e temperatura viriam depois.
 
 ### SOB-002 · Penalidades graduais
-**Estado:** Definido (P-14)
-- **Regra:** necessidades não atendidas dão penalidades graduais (regeneração, Vigor, velocidade de coleta). Fome nunca mata diretamente.
+**Estado:** Revogada (02/12/2026, junto com SOB-001)
+- **Regra anterior:** necessidades não atendidas davam penalidades graduais (regeneração, Vigor, velocidade de coleta), e a fome nunca matava diretamente.
 
 ---
 
@@ -494,17 +497,16 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 ### DIF-001 · Configurações independentes
 **Estado:** Definido (P-26 e PD-08)
-- **Regra:** combate, sobrevivência, ameaças à base, penalidade por derrota, perda de recursos e recuperação são configurações independentes. Predefinições (**História**, **Equilibrado**, **Desafiador**, **Personalizado**) só preenchem essas configurações. O jogador pode mudá-las durante a partida.
+- **Regra:** combate, ameaças à base, penalidade por derrota, perda de recursos e recuperação são configurações independentes. Predefinições (**História**, **Equilibrado**, **Desafiador**, **Personalizado**) só preenchem essas configurações. O jogador pode mudá-las durante a partida.
 
 | Configuração | Opções | O que muda |
 |---|---|---|
 | Combate | Leve, Padrão, Difícil | Dano recebido, agressividade e tempo de reação dos inimigos |
-| Sobrevivência | Desligada, Branda, Padrão, Rigorosa | Velocidade das necessidades e peso das penalidades (SOB) |
 | Ameaças à base | Desligadas, Raras, Padrão, Intensas | Frequência e força (MUN-005) |
 | Penalidade por derrota | Leve, Padrão, Severa | Leve: só reaparecer. Padrão: CMB-006. Severa: os itens não equipados ficam no local da derrota |
 | Perda de recursos | Nunca, Recuperável | Recuperável: o que fica no local da derrota pode ser recuperado por tempo limitado |
 | Recuperação | Normal, Assistida | Assistida: marcador do local da derrota sem prazo e retorno mais rápido |
-- **Interações:** CMB-006, SOB-001, MUN-005. As configurações ficam no save da partida.
+- **Interações:** CMB-006, MUN-005. As configurações ficam no save da partida.
 
 ### DIF-002 · Nenhum conteúdo bloqueado por dificuldade
 **Estado:** Definido (orientação da direção sobre PD-08)

@@ -4,7 +4,7 @@ Este é o documento central para qualquer agente de IA que trabalhe neste reposi
 
 ## 1. O projeto em uma frase
 
-**Herologia** é um RPG para PC, single-player, feito em **Godot 4.7.x com GDScript tipado**, com lógica 2D e apresentação 2.5D isométrica em pixel art. Pilares: liberdade de construção de personagem, combate em tempo real, exploração de regiões, sobrevivência, coleta, construção e administração de bases (com peso igual aos demais), captura, criação e uso de criaturas, progressão por atributos, habilidades, equipamentos e especializações, e uma narrativa com divindades de diferentes tradições mitológicas.
+**Herologia** é um RPG para PC, single-player, feito em **Godot 4.7.x com GDScript tipado**, com lógica 2D e apresentação 2.5D isométrica em pixel art. Pilares: liberdade de construção de personagem, combate em tempo real, exploração de regiões, coleta, construção e administração de bases (com peso igual aos demais), captura, criação e uso de criaturas, progressão por atributos, habilidades, equipamentos e especializações, e uma narrativa com divindades de diferentes tradições mitológicas.
 
 ## 2. O que ler antes de mexer
 

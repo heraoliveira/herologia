@@ -15,13 +15,13 @@ O desenvolvimento é incremental: cada fase deixa o jogo funcionando e compatív
 Orientações da direção que a ordem respeita (Definido):
 - O protótipo 2.5D acontece cedo (F1).
 - A construção é prototipada já na primeira fase (grade e rotação na F1; construção simples real na F3).
-- A sobrevivência está no plano desde o protótipo de gameplay (F2), porque é um pilar.
+- ~~A sobrevivência está no plano desde o protótipo de gameplay (F2)~~: retirada do jogo em 02/12/2026 (SOB-001 e SOB-002 revogadas).
 - O salvamento faz parte da arquitetura desde a F1, e cada fase salva o próprio estado.
 - A navegação das criaturas é validada (F1, F3, F5) antes do sistema de trabalhadores (F7).
 - A arquitetura de dados (definições genéricas de afinidade, família, origem e capacidades) existe antes dos sistemas que dependem dela.
 
 Mudanças de ordem em relação à versão anterior, e por quê:
-- **Sobrevivência básica sobe da Fase 9 para a F2:** é pilar e muda o ritmo do loop; testá-la tarde arriscaria retrabalho em coleta, base e criaturas.
+- **Sobrevivência:** chegou a subir da Fase 9 para a F2 na revisão de 01/12/2026; em 02/12/2026 a direção a retirou do jogo.
 - **Combate e criaturas ganham uma versão mínima no protótipo de gameplay (F3):** o loop não pode ser avaliado sem eles.
 - **Afinidades começam genéricas (F3) e a taxonomia é decidida antes do balanceamento (F5):** corrige a dependência entre o combate e a definição de elementos (PD-04).
 - **Dificuldade e ameaças ficam juntas (F9), dentro da primeira versão:** as configurações de dificuldade afetam vários sistemas e precisam existir antes da primeira versão ser testada por outras pessoas.
@@ -42,7 +42,7 @@ As decisões ainda pendentes que bloqueiam fases aparecem em "Bloqueios" em cada
 ### F1 · Protótipo técnico 2.5D e núcleo (concluída em 01/12/2026)
 - **Resultado:** núcleo, entrada com gamepad, grade de construção com rotação e recusa, terreno com dois níveis e rampa, penhascos, ordenação e oclusão, luz e sombra, dia e noite, criatura navegando pela rampa, save e load, ferramenta de captura e medição. 84 testes automatizados passando. Renderizador decidido (ADR 0011) e solução 2.5D validada (ADR 0012).
 - **Teste manual da direção (01/12/2026):** movimento, mira, criatura, construção e save aprovados. Correções feitas em seguida: carregar no F4 (no editor, o F9 também pausava o jogo); arte das quatro rotações; modo remover no modo de construção (X ou Y); painel de passar o tempo de 1 a 48 horas (T); a criatura mandada para longe espera lá em vez de voltar na hora.
-- **Arte (premissa, 01/12/2026):** a direção de arte está definida (`docs/ARTE.md`) e a primeira rodada procedural virou a base visual. A partir daqui, cada fase gera pelos geradores de `tools/art/` a arte do que entrega (personagem e criatura na F2 e F3, recursos na F2, e assim por diante). Rodadas só de refinamento ficam para o fim do estágio B, antes de avaliar o loop, e para o polimento do estágio E.
+- **Arte (Definido pela direção em 02/12/2026):** a direção de arte está definida (`docs/ARTE.md`) e a primeira rodada procedural virou a base visual. A partir daqui, cada fase gera pelos geradores de `tools/art/` a arte do que entrega (personagem e criatura na F2 e F3, recursos na F2, e assim por diante). Rodadas só de refinamento ficam para o fim do estágio B, antes de avaliar o loop, e para o polimento do estágio E.
 - **Ficou para depois, sem bloquear a F2:** revisão visual da direção no checklist `tests/manual/visual_2_5d.md`; teste com gamepad físico; medição numa máquina modesta (adiada para o estágio E por decisão da direção); tela de remapeamento (a lógica existe e está testada; a interface entra com as opções de acessibilidade na F9).
 - **Objetivo:** validar a integração entre movimentação, profundidade, iluminação, construção, navegação, entrada e salvamento, e criar o núcleo que todas as fases usam.
 - **Funcionalidades:**
@@ -67,12 +67,12 @@ As decisões ainda pendentes que bloqueiam fases aparecem em "Bloqueios" em cada
 
 ## Estágio B · Protótipo de gameplay
 
-### F2 · Personagem, inventário, coleta e sobrevivência básica
-- **Objetivo:** o personagem vive no mundo: tem atributos, carrega coisas, coleta e precisa comer e descansar.
-- **Funcionalidades:** atributos e derivados; Vida, Vigor e Energia; inventário com espaços e pilhas; equipamento; baú; durabilidade; coleta com ferramenta e regeneração pelo relógio; fome e cansaço com penalidades graduais; interface de inventário navegável por gamepad.
+### F2 · Personagem, inventário e coleta
+- **Objetivo:** o personagem vive no mundo: tem atributos, carrega coisas e coleta.
+- **Funcionalidades:** atributos e derivados; Vida, Vigor e Energia; inventário com espaços e pilhas; equipamento; baú; durabilidade; coleta com ferramenta e regeneração pelo relógio; interface de inventário navegável por gamepad. (Fome e cansaço saíram do escopo em 02/12/2026.)
 - **Dependências:** F1.
-- **Critérios de conclusão:** INV-001 a INV-007, CMB-002, COL-001 a COL-003, SOB-001 e SOB-002 testados; tudo salva e carrega.
-- **Testes:** empilhamento, transbordo e transferência sem perda nem duplicação; atributos derivados; penalidade gradual; regeneração por tempo.
+- **Critérios de conclusão:** INV-001 a INV-007, CMB-002, COL-001 a COL-003 testados; tudo salva e carrega.
+- **Testes:** empilhamento, transbordo e transferência sem perda nem duplicação; atributos derivados; regeneração por tempo.
 - **Riscos:** baixo. Atenção para a interface não calcular regras.
 
 ### F3 · Protótipo do loop
