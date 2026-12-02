@@ -125,4 +125,4 @@ GDScript não tem exceções. O projeto usa três níveis:
 - Commits pequenos, com mensagem no formato `tipo(escopo): descrição` em português (ex.: `feat(inventory): empilhamento por categoria`). Tipos: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`, `perf`.
 - Uma mudança de regra leva código, testes, REGRAS.md e, se for o caso, o documento de design no mesmo conjunto de commits.
 - Nada de `privado/`, credenciais ou arquivos gerados (`.godot/`) no Git.
-- Commits e envios ao GitHub só com autorização da direção do projeto.
+- Commits, push e PR são autorizados quando coerentes: sempre num branch, com PR para a `main`.

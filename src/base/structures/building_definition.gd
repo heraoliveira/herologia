@@ -10,6 +10,8 @@ extends GameDefinition
 @export_range(4, 256, 1) var visual_height: int = 32
 ## Cor-base da arte provisória gerada por código.
 @export var placeholder_color: Color = Color(0.55, 0.42, 0.3)
+## Nome da arte gerada em assets/generated/buildings/ (ADR 0014). Vazio = desenho provisório.
+@export var art_name: String = ""
 ## Se a estrutura bloqueia luz (LightOccluder2D).
 @export var occludes_light: bool = true
 

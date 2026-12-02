@@ -6,20 +6,52 @@ extends RefCounted
 const COLLISION_LAYER := 1
 
 
-static func create_tree(ground_point: Vector2, level: int) -> StaticBody2D:
+static func create_tree(ground_point: Vector2, level: int, kind: String = "tree_broadleaf", variant: int = 0) -> StaticBody2D:
 	var body := _body("Tree", ground_point, 4.0)
+	var art := GeneratedArt.sheet_frame("vegetation", kind, variant)
+	var offset := -art.anchor + IsoMath.elevation_offset(level)
+	var shadow := Sprite2D.new()
+	shadow.texture = art.shadow
+	shadow.centered = false
+	shadow.offset = offset
+	# Sombra no chão: sempre abaixo dos atores, acima do chão.
+	shadow.z_index = -5
+	body.add_child(shadow)
 	var sprite := Sprite2D.new()
-	sprite.texture = load("res://assets/prototype/tree.png") as Texture2D
+	sprite.texture = art.texture
 	sprite.centered = false
-	sprite.offset = Vector2(-16, -46) + IsoMath.elevation_offset(level)
+	sprite.offset = offset
 	body.add_child(sprite)
 	body.add_child(_occluder(PackedVector2Array([Vector2(-3, -1), Vector2(3, -1), Vector2(3, 1), Vector2(-3, 1)])))
 	var fader := OcclusionFader.new()
 	body.add_child(fader)
 	body.ready.connect(func() -> void:
-		fader.visual_rect = Rect2(body.global_position + sprite.offset, Vector2(32, 40))
+		# Só a copa cobre quem está atrás; o tronco não.
+		var size := art.texture.get_size()
+		fader.visual_rect = Rect2(body.global_position + offset, Vector2(size.x, size.y * 0.7))
 	)
 	return body
+
+
+## Arbusto decorativo: sem colisão, com sombra.
+static func create_bush(ground_point: Vector2, level: int, variant: int) -> Node2D:
+	var node := Node2D.new()
+	node.name = "Bush_%d_%d" % [int(ground_point.x), int(ground_point.y)]
+	node.position = ground_point
+	var art := GeneratedArt.sheet_frame("vegetation", "bush", variant)
+	var offset := -art.anchor + IsoMath.elevation_offset(level)
+	var shadow := Sprite2D.new()
+	shadow.texture = art.shadow
+	shadow.centered = false
+	shadow.offset = offset
+	shadow.z_index = -5
+	node.add_child(shadow)
+	var sprite := Sprite2D.new()
+	sprite.texture = art.texture
+	sprite.centered = false
+	sprite.offset = offset
+	node.add_child(sprite)
+	return node
 
 
 static func create_lamp(ground_point: Vector2, level: int) -> StaticBody2D:

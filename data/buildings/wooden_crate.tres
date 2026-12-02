@@ -9,4 +9,5 @@ name_key = "building.wooden_crate.name"
 footprint = Vector2i(1, 1)
 visual_height = 16
 placeholder_color = Color(0.62, 0.45, 0.26, 1)
+art_name = "wooden_crate"
 occludes_light = true

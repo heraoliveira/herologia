@@ -10,6 +10,10 @@ const STONE := Rect2i(3, 15, 2, 2)
 const PLAYER_START := Vector2i(10, 12)
 const COMPANION_START := Vector2i(11, 13)
 const TREES: Array[Vector2i] = [Vector2i(8, 4), Vector2i(3, 10), Vector2i(10, 18), Vector2i(17, 16), Vector2i(19, 3), Vector2i(20, 9), Vector2i(22, 14), Vector2i(6, 20)]
+## Pinheiros: o mesmo tipo de objeto fixo, com outra arte.
+const PINES: Array[Vector2i] = [Vector2i(2, 4), Vector2i(4, 2), Vector2i(23, 20), Vector2i(21, 22), Vector2i(1, 18)]
+## Quantidade de arbustos decorativos espalhados (sem colisão).
+const BUSH_COUNT := 26
 const LAMPS: Array[Vector2i] = [Vector2i(9, 9)]
 ## [definição, origem, rotação]
 const INITIAL_BUILDINGS: Array = [
@@ -37,6 +41,32 @@ static func build_terrain() -> TerrainMap:
 	for y: int in range(STONE.position.y, STONE.end.y):
 		for x: int in range(STONE.position.x, STONE.end.x):
 			terrain.set_ground(Vector2i(x, y), TerrainMap.Ground.STONE)
-	for cell: Vector2i in TREES + LAMPS:
+	for cell: Vector2i in TREES + PINES + LAMPS:
 		terrain.set_blocked(cell)
 	return terrain
+
+
+## Células para arbustos decorativos: grama livre, fora do caminho, das rampas e dos objetos.
+static func bush_cells(terrain: TerrainMap) -> Array[Vector2i]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED + 1
+	var cells: Array[Vector2i] = []
+	var attempts := 0
+	while cells.size() < BUSH_COUNT and attempts < 1000:
+		attempts += 1
+		var cell := Vector2i(rng.randi_range(0, SIZE.x - 1), rng.randi_range(0, SIZE.y - 1))
+		if terrain.is_blocked(cell) or terrain.is_ramp(cell) or cell in cells:
+			continue
+		if terrain.get_ground(cell) == TerrainMap.Ground.DIRT or terrain.get_ground(cell) == TerrainMap.Ground.STONE:
+			continue
+		if cell.distance_to(PLAYER_START) < 3.0 or _near_building(cell):
+			continue
+		cells.append(cell)
+	return cells
+
+
+static func _near_building(cell: Vector2i) -> bool:
+	for entry: Array in INITIAL_BUILDINGS:
+		if cell.distance_to(entry[1] as Vector2i) < 4.0:
+			return true
+	return false

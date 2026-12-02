@@ -228,7 +228,8 @@ herologia/
 ├── .gitignore  .gitattributes  .editorconfig  ✅
 ├── docs/                  ✅ Documentação técnica e ADRs (ignorada pelo Godot)
 ├── addons/gut/            ✅ GUT 9.7.1
-├── assets/prototype/      ✅ Arte PROVISÓRIA gerada por tools/art (não é arte do jogo)
+├── assets/prototype/      ✅ Arte PROVISÓRIA gerada por tools/art (personagem e criatura, ainda não substituídos)
+├── assets/generated/      ✅ Arte procedural gerada por tools/art (ADR 0014): blocos do terreno, vegetação, construções
 ├── data/                  ✅ Definições .tres
 │   ├── buildings/         ✅ caixote, cabana, mureta (protótipo)
 │   └── config/            ✅ relógio, velocidades
@@ -240,7 +241,7 @@ herologia/
 │   ├── base/              ✅ BuildGrid, BaseState, BuildingDefinition/Instance, BuildingView, BuildController
 │   ├── character/         ✅ ElevationBody, PlayerCharacter, MovementSettings
 │   ├── creatures/         ✅ CompanionCreature (protótipo de navegação)
-│   ├── presentation/      ✅ oclusão, dia e noite, luz radial, folhas de sprite, 8 direções
+│   ├── presentation/      ✅ oclusão, dia e noite, luz radial, folhas de sprite, 8 direções, arte gerada (GeneratedArt), terrain/ (shader do chão)
 │   ├── ui/                ✅ HUD do protótipo
 │   ├── prototype/         ✅ cena do protótipo técnico, captura e medição
 │   ├── components/        ⏳ F2  vida, vigor, energia, efeitos, habilidades

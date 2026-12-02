@@ -12,7 +12,7 @@ var _lamps: Array[Node] = []
 var _prop_cells: Array[Vector2i] = []
 var _navigation_dirty: bool = false
 
-@onready var ground_layer: TileMapLayer = $Ground
+@onready var ground: Polygon2D = $Ground
 @onready var plateau_layer: TileMapLayer = $World/Plateau
 @onready var world_root: Node2D = $World
 @onready var player: PlayerCharacter = $World/Player
@@ -87,21 +87,22 @@ func _process(_delta: float) -> void:
 
 func _setup_tiles() -> void:
 	tiles = TerrainTileSet.new()
-	for layer: TileMapLayer in [ground_layer, plateau_layer]:
-		layer.tile_set = tiles.tile_set
-		# O TileMapLayer centra a célula (0, 0) em map_to_local(0, 0); a IsoMath, na origem.
-		layer.position = -layer.map_to_local(Vector2i.ZERO)
+	var cell_map := TerrainSurface.create_cell_map(terrain)
+	# Chão plano: um único polígono com o shader procedural, sem grade aparente (ADR 0014).
+	ground.polygon = NavigationBuilder.map_outline(terrain)
+	ground.material = TerrainSurface.create_material(cell_map, terrain.size, 0.0, false)
+	# Terreno elevado: blocos por célula (ordenados por Y); o topo marcado vira chão procedural.
+	plateau_layer.tile_set = tiles.tile_set
+	plateau_layer.material = TerrainSurface.create_material(cell_map, terrain.size, float(IsoMath.ELEVATION_STEP_PX), true)
+	# O TileMapLayer centra a célula (0, 0) em map_to_local(0, 0); a IsoMath, na origem.
+	plateau_layer.position = -plateau_layer.map_to_local(Vector2i.ZERO)
 	for cell: Vector2i in terrain.get_cells():
-		var level := terrain.get_level(cell)
 		if terrain.is_ramp(cell):
 			var ramp := terrain.get_ramp(cell)
 			var low := ramp.progress(Vector2(cell) - Vector2(ramp.axis) * 0.49) < 0.25
-			ground_layer.set_cell(cell, tiles.ground_source_id, TerrainTileSet.GROUND_ATLAS[TerrainMap.Ground.DIRT])
 			plateau_layer.set_cell(cell, tiles.block_source_id, TerrainTileSet.RAMP_LOW_ATLAS if low else TerrainTileSet.RAMP_HIGH_ATLAS)
-		elif level > 0:
+		elif terrain.get_level(cell) > 0:
 			plateau_layer.set_cell(cell, tiles.block_source_id, TerrainTileSet.BLOCK_ATLAS)
-		else:
-			ground_layer.set_cell(cell, tiles.ground_source_id, TerrainTileSet.GROUND_ATLAS[terrain.get_ground(cell)])
 
 
 func _setup_cliffs() -> void:
@@ -119,9 +120,18 @@ func _setup_cliffs() -> void:
 
 
 func _spawn_props() -> void:
+	var variant := 0
 	for cell: Vector2i in PrototypeRegion.TREES:
-		world_root.add_child(PropFactory.create_tree(IsoMath.cell_to_screen(cell), terrain.get_level(cell)))
+		world_root.add_child(PropFactory.create_tree(IsoMath.cell_to_screen(cell), terrain.get_level(cell), "tree_broadleaf", variant))
 		_prop_cells.append(cell)
+		variant += 1
+	for cell: Vector2i in PrototypeRegion.PINES:
+		world_root.add_child(PropFactory.create_tree(IsoMath.cell_to_screen(cell), terrain.get_level(cell), "tree_pine", variant))
+		_prop_cells.append(cell)
+		variant += 1
+	for cell: Vector2i in PrototypeRegion.bush_cells(terrain):
+		var jitter := Vector2(float((cell.x * 7) % 9 - 4), float((cell.y * 5) % 5 - 2))
+		world_root.add_child(PropFactory.create_bush(IsoMath.cell_to_screen(cell) + jitter, terrain.get_level(cell), cell.x + cell.y))
 	for cell: Vector2i in PrototypeRegion.LAMPS:
 		var lamp := PropFactory.create_lamp(IsoMath.cell_to_screen(cell), terrain.get_level(cell))
 		world_root.add_child(lamp)

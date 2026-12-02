@@ -1,11 +1,12 @@
 class_name TerrainTileSet
 extends RefCounted
-## Monta o TileSet isométrico do terreno a partir da arte provisória (PA-02).
+## Monta o TileSet isométrico do terreno (PA-02). O chão plano é desenhado pelo shader procedural
+## (TerrainSurface); os blocos do terreno elevado vêm de assets/generated/terrain (ADR 0014).
 ## O layout precisa concordar com IsoMath (teste em tests/integration/world/test_iso_math_tilemap.gd).
 
 const LAYOUT := TileSet.TILE_LAYOUT_DIAMOND_DOWN
 const GROUND_TEXTURE := "res://assets/prototype/ground_tiles.png"
-const BLOCK_TEXTURE := "res://assets/prototype/block_tiles.png"
+const BLOCK_TEXTURE := "res://assets/generated/terrain/blocks.png"
 
 ## Coordenadas no atlas do chão, na ordem de TerrainMap.Ground.
 const GROUND_ATLAS := {

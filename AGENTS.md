@@ -16,6 +16,7 @@ Este é o documento central para qualquer agente de IA que trabalhe neste reposi
 | [docs/TESTES.md](docs/TESTES.md) | Antes de escrever ou rodar testes |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Para saber em que fase o projeto está e o que pertence a ela |
 | [docs/decisions/](docs/decisions/README.md) | Antes de rever uma decisão técnica |
+| [docs/ARTE.md](docs/ARTE.md) | Antes de criar ou mudar qualquer arte, efeito ou elemento visual |
 | `privado/preludio.md` | Documento de design completo. Existe só na máquina da direção do projeto, fora do Git. Se você tiver acesso, use como referência; se não, REGRAS.md basta para implementar |
 
 ## 3. Regras obrigatórias
@@ -34,7 +35,7 @@ Este é o documento central para qualquer agente de IA que trabalhe neste reposi
 ## 4. Restrições
 
 - **Conteúdo privado:** nunca copie o conteúdo de `privado/` para arquivos versionados. Reproduza só o que a implementação precisa, com suas palavras, em `docs/`. Nunca tire `privado/` do `.gitignore`.
-- **Git:** não faça commit, push, rebase, reset, checkout de arquivos ou qualquer operação que descarte mudanças sem autorização explícita da direção do projeto.
+- **Git:** commits, push e pull requests estão autorizados quando coerentes (decisão da direção, 01/12/2026): trabalhe num branch e abra PR para a `main`. Nunca faça rebase, reset, checkout de arquivos, force push ou qualquer operação que descarte mudanças sem autorização explícita.
 - **Arquivos existentes:** entenda a finalidade antes de mover, renomear ou apagar. Renomear um ID de definição exige migração de save.
 - **Credenciais:** nada de chaves, tokens ou senhas no repositório.
 - **Narrativa sigilosa e repositório público:** o repositório é público. A história do jogo (personagens divinos, reviravoltas, antagonistas) fica só no documento de design privado e, quando virar conteúdo, no repositório privado montado em `content_private/` (ADR 0013). Documentos, dados, nomes de arquivo e IDs deste repositório nunca revelam a história.
@@ -56,7 +57,7 @@ Este é o documento central para qualquer agente de IA que trabalhe neste reposi
 - Conferir a documentação: `python tools/check_docs.py`.
 - Testes determinísticos: semente fixa, relógio avançado à mão, sem estado global.
 - Mudança visual: rode a ferramenta de captura (`-- --capture=PASTA`, ver TESTES.md) e olhe as imagens antes de entregar.
-- Arte em `assets/prototype/` é provisória e gerada por `tools/art/gen_prototype_art.py`: altere o script, não as imagens.
+- Arte é gerada por código (ADR 0014): em `assets/generated/` e `assets/prototype/`, altere o gerador em `tools/art/`, nunca as imagens.
 
 ## 7. Compatibilidade e integração
 

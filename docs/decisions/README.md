@@ -21,5 +21,6 @@ Cada arquivo registra uma decisão técnica que não é trivial: o contexto, as 
 | [0011](0011-renderizador.md) | Renderizador: Forward+ padrão, Compatibility testado (confirma a ADR 0001) | Aceito | 01/12/2026 |
 | [0012](0012-solucao-2-5d.md) | Solução 2.5D validada no protótipo técnico (confirma a ADR 0002) | Aceito tecnicamente | 01/12/2026 |
 | [0013](0013-conteudo-narrativo-e-repositorio-publico.md) | Conteúdo narrativo fora do repositório público | Aceito | 01/12/2026 |
+| [0014](0014-arte-procedural.md) | Arte procedural gerada por código | Aceito | 01/12/2026 |
 
 "Proposto" significa que a decisão depende de uma proposta de design ainda não aprovada pela direção. A implementação pode seguir, mas a decisão pode mudar.

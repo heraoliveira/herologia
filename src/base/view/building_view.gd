@@ -7,11 +7,14 @@ extends StaticBody2D
 
 const COLLISION_LAYER := 8
 const FOOTPRINT_INSET := 1.0
+const ART_DIR := "res://assets/generated/buildings"
 
 var instance_id: String
 var definition: BuildingDefinition
 var footprint_polygon := PackedVector2Array()
 var elevation_offset := Vector2.ZERO
+var rotation_index: int = 0
+var _sprite: Sprite2D
 
 var _fader: OcclusionFader
 
@@ -28,6 +31,7 @@ static func create(instance: BuildingInstance, building: BuildingDefinition, lev
 	var center := (world_polygon[0] + world_polygon[2]) * 0.5
 	view.position = center
 	view.elevation_offset = IsoMath.elevation_offset(level)
+	view.rotation_index = instance.rotation
 	for point: Vector2 in world_polygon:
 		view.footprint_polygon.append(point - center)
 	view._build_children()
@@ -46,9 +50,40 @@ func _build_children() -> void:
 		add_child(occluder)
 	_fader = OcclusionFader.new()
 	add_child(_fader)
+	_sprite = _create_sprite()
+	if _sprite != null:
+		add_child(_sprite)
+
+
+## Arte gerada para a orientação (r0 ou r1; as orientações 2 e 3 usam a mesma arte).
+func _create_sprite() -> Sprite2D:
+	if definition.art_name.is_empty():
+		return null
+	var variant := "r%d" % (rotation_index % 2)
+	var texture_path := "%s/%s_%s.png" % [ART_DIR, definition.art_name, variant]
+	var meta_path := "%s/%s.json" % [ART_DIR, definition.art_name]
+	if not ResourceLoader.exists(texture_path) or not FileAccess.file_exists(meta_path):
+		push_warning("BuildingView: arte '%s' ausente" % definition.art_name)
+		return null
+	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(meta_path))
+	if not meta is Dictionary or not (meta as Dictionary).get(variant) is Dictionary:
+		return null
+	var origin: Variant = ((meta as Dictionary)[variant] as Dictionary).get("origin")
+	if not SaveCodec.is_vector2(origin):
+		return null
+	var sprite := Sprite2D.new()
+	sprite.texture = load(texture_path) as Texture2D
+	sprite.centered = false
+	sprite.offset = -SaveCodec.data_to_vector2(origin as Array) + elevation_offset
+	return sprite
 
 
 func _ready() -> void:
+	if _sprite != null:
+		# Só a parte desenhada da imagem conta; a margem transparente não cobre ninguém.
+		var used := _sprite.texture.get_image().get_used_rect()
+		_fader.visual_rect = Rect2(global_position + _sprite.offset + Vector2(used.position), Vector2(used.size))
+		return
 	var height := float(definition.visual_height)
 	var top := footprint_polygon[0].y - height + elevation_offset.y
 	var bottom := footprint_polygon[2].y + elevation_offset.y
@@ -56,6 +91,8 @@ func _ready() -> void:
 
 
 func _draw() -> void:
+	if _sprite != null:
+		return
 	var height := Vector2(0.0, -float(definition.visual_height))
 	var base := PackedVector2Array()
 	for point: Vector2 in footprint_polygon:

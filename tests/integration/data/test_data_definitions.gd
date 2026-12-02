@@ -25,6 +25,19 @@ func test_building_name_keys_have_translations() -> void:
 		assert_has(keys, building.name_key, String(building.id))
 
 
+# Arte gerada por tools/art (ADR 0014): toda estrutura com art_name tem as duas orientações.
+func test_building_art_exists() -> void:
+	var registry := DefinitionRegistry.new()
+	registry.load_directory(DataRegistryPaths.DATA_ROOT)
+	for definition: GameDefinition in registry.get_all("building"):
+		var building := definition as BuildingDefinition
+		if building.art_name.is_empty():
+			continue
+		for variant: String in ["r0", "r1"]:
+			assert_true(ResourceLoader.exists("res://assets/generated/buildings/%s_%s.png" % [building.art_name, variant]), "%s %s" % [building.id, variant])
+		assert_true(FileAccess.file_exists("res://assets/generated/buildings/%s.json" % building.art_name), String(building.id))
+
+
 func _translation_keys() -> PackedStringArray:
 	var keys := PackedStringArray()
 	var file := FileAccess.open("res://locale/strings.csv", FileAccess.READ)
