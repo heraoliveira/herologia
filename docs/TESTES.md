@@ -4,15 +4,15 @@ Os testes fazem parte da arquitetura: cada módulo nasce com os testes das regra
 
 ## 1. Estado atual
 
-| Item | Situação em 01/12/2026 (fim da F1) |
+| Item | Situação em 02/12/2026 (preparação da F2) |
 |---|---|
 | Framework | GUT 9.7.1 em `addons/gut/`, Godot 4.7.2 |
-| Suíte automatizada | 13 arquivos, **74 testes, todos passando** (executados em modo headless no Godot 4.7.2 para Linux, a mesma versão do Windows) |
-| Cobertura por regra | GER-003, GER-005, GER-006 (chaves dos dados), VIS-001, VIS-003, MOV-001, CON-001 a CON-004, PER-001 a PER-005, TMP-001, TMP-002, TRB-004 (navegação), ACE-001, ACE-002 |
-| Integração | IsoMath × TileMapLayer; malha de navegação com rota pela rampa; save e load da sessão inteira; validação de todo o conteúdo de `data/` |
+| Suíte automatizada | 22 arquivos, **154 testes, todos passando** (executados em modo headless no Godot 4.7.2 para Linux, a mesma versão do Windows). A F1 terminou com 84 |
+| Cobertura por regra | GER-002, GER-003, GER-005 a GER-007, VIS-001, VIS-003, MOV-001, CMB-002, CMB-008, COL-001 a COL-007, INV-001 a INV-005, INV-007, PRG-007 a PRG-011, CON-001 a CON-004, MUN-009, PER-001 a PER-005, TMP-001, TMP-002, TMP-005, TRB-004 (navegação), ACE-001, ACE-002, ACE-008 |
+| Integração | IsoMath × TileMapLayer; malha de navegação com rota pela rampa; save e load da sessão inteira; migração do formato 1 para o 2 com os saves de exemplo; região do protótipo em dados contra a da F1 (somas de verificação); coleta com inventário, chão e relógio; contextos de entrada e interface do inventário com entrada simulada de gamepad; validação de todo o conteúdo de `data/` e de dados inválidos de propósito |
 | Ferramenta de captura | 13 cenários com capturas e conferência de save, load, construção e navegação, rodada no Linux (renderização por software) e no Windows (RTX 3060 Ti, Forward+ e Compatibility), com o mesmo resultado |
 | Medição de renderizadores | Feita na máquina de desenvolvimento (ADR 0011). Hardware mais fraco: adiado para o estágio E, por decisão da direção |
-| Manual | `tests/manual/visual_2_5d.md`: aguardando a revisão da direção; teste com gamepad ainda não feito (não havia controle disponível) |
+| Manual | `tests/manual/visual_2_5d.md`: aprovado pela direção em 02/12/2026 para o estado atual. O teste físico com gamepad não foi realizado, por decisão da direção: não conta como aprovado nem como falha e não bloqueia a F2 |
 
 ## 2. Ferramentas
 
@@ -25,7 +25,8 @@ Os testes fazem parte da arquitetura: cada módulo nasce com os testes das regra
 | Medição (`-- --benchmark=ARQUIVO`, `tools/benchmark_renderers.ps1`) | Tempo de quadro com luzes e criaturas, nos dois renderizadores | Criada na F1 |
 | `tools/art/gen_prototype_art.py` (Python 3 com Pillow) | Regerar a arte provisória que resta (personagem, criatura, poste) | Criado na F1 |
 | `tools/art/gen_terrain.py`, `gen_vegetation.py`, `gen_buildings.py` (Python 3 com Pillow e numpy) | Regerar a arte procedural de `assets/generated/` (ADR 0014) | Criados na F1 |
-| Saves de exemplo (`tests/fixtures/saves/format_vN/`) | Um save por versão de formato, que precisa continuar carregando (PER-002) | Criado na F1 (versão 1) |
+| Saves de exemplo (`tests/fixtures/saves/format_vN/`) | Um save por versão de formato, que precisa continuar carregando (PER-002) | Versão 1 (F1) e versão 2 (F2) |
+| Dados inválidos (`tests/fixtures/data_invalid/`) | Definições com erro de propósito, para a validação em duas etapas (GER-007) | Criados na preparação da F2 |
 | Profiler e monitores do Godot | Testes de desempenho | Uso a partir da Fase 1 |
 
 Nenhuma outra dependência de teste deve entrar sem ADR. Se surgir necessidade (por exemplo, testes de propriedade ou de captura de tela), registre a recomendação antes de instalar.
@@ -79,6 +80,10 @@ Cobertura não é medida em porcentagem de linhas. O critério é por regra:
 | Dano (CMB-001) | Cada etapa da fórmula; dano mínimo 1; multiplicador elemental |
 | Captura (CRI-002) | Teto de 95%; menos vida nunca reduz a chance; condição especial obrigatória |
 | Produção (PRD-002) | Mesmo resultado por ticks e por intervalo único |
+| Relógio e consumidores (TMP-005) | Intervalo pequeno dá os ticks esperados; intervalo grande e acima do orçamento é entregue inteiro; passos pequenos e um intervalo grande dão o mesmo estado; salto entrega todo o período uma vez; pausa não avança; passos param nos instantes de mudança dos consumidores |
+| Coleta e itens no chão (COL-*) | Ferramenta exigida; entrega no inventário; excedente no chão sem perda nem duplicação; falha ao largar não consome o recurso; montes por célula com pilhas e estado; recolher parcial; nada some com o tempo; save dos montes |
+| Personagem (PRG-007 a PRG-011, CMB-008) | Fórmulas dos derivados; tetos e limites; ordem fixo → percentual; remoção por fonte; investimento; gasto tudo ou nada; corrida e atraso do Vigor; regeneração igual em passos pequenos e num intervalo; efeitos negativos encurtados pela Vitalidade |
+| Contextos e interface (ACE-003, ACE-008) | Mesmo botão com papéis diferentes por contexto e nunca dois no mesmo; modal bloqueia o mundo; fechar devolve o contexto anterior; foco previsível pelo direcional; confirmar e cancelar; equipar pela interface |
 | Dados | Nenhum ID duplicado ou fora do formato; nenhuma referência quebrada |
 | Afinidades e classificação (CMB-007, CRI-004) | Tabela de multiplicadores só com afinidades existentes; Neutro vale 1; espécie sem família ou com mais de 2 afinidades é recusada; trocar a lista de afinidades nos dados não quebra o cálculo |
 | Entrada (ACE-001, ACE-002) | Toda ação do jogo tem atalho de teclado ou mouse e de gamepad; remapeamento sobrevive a reiniciar |

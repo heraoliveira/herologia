@@ -16,3 +16,7 @@ O projeto é desenvolvido com agentes de IA e pode ficar público no GitHub. O d
 ## Consequências
 - Quem clona o repositório não tem o documento de design. Os documentos públicos citam suas seções (§) só como referência; tudo o que o código precisa obedecer está em REGRAS.md.
 - Mudanças de regra atualizam o documento de design e REGRAS.md juntos.
+
+## Atualização (02/12/2026)
+
+O repositório continua privado (ADR 0015). O que esta ADR diz sobre `docs/` continua valendo pelo motivo de organização: `docs/` reproduz o que a implementação precisa, e o documento de design segue como documento de trabalho da direção, fora do Git.

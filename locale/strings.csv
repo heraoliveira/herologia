@@ -22,11 +22,11 @@ hud.night,Noite,Night
 hud.elevation,Nível %d,Level %d
 hud.mode.explore,Explorar,Explore
 hud.mode.build,Construir: %s,Build: %s
-hud.help.explore,"WASD mover · Shift correr · C mandar a criatura · B construir","WASD move · Shift run · C command creature · B build"
+hud.help.explore,"WASD mover · Shift correr · E coletar · I inventário · C criatura · B construir","WASD move · Shift run · E gather · I inventory · C creature · B build"
 hud.help.build,"Clique posiciona · R gira · Q troca a estrutura · X remover · botão direito ou B sai","Click places · R rotates · Q next structure · X remove · right click or B exits"
 build.error.actor_in_the_way,Tem alguém no caminho,Someone is in the way
 hud.fps,FPS %d,FPS %d
-hud.help.explore_pad,"Analógico mover · L3 correr · X mandar a criatura · R3 construir","Stick move · L3 run · X command creature · R3 build"
+hud.help.explore_pad,"Analógico mover · L3 correr · A coletar · Y inventário · X criatura · R3 construir","Stick move · L3 run · A gather · Y inventory · X creature · R3 build"
 hud.help.build_pad,"A posiciona · RB gira · LB troca a estrutura · Y remover · B sai","A places · RB rotates · LB next structure · Y remove · B exits"
 hud.mode.remove,Remover estrutura,Remove structure
 build.remove.target,Remover esta estrutura,Remove this structure
@@ -38,3 +38,38 @@ time_skip.cancel,Cancelar,Cancel
 time_skip.done,%d h se passaram,%d h passed
 hud.help.debug,"F5 salvar · F4 carregar · T passar o tempo","F5 save · F4 load · T skip time"
 save.loaded_backup,"Save principal com problema: carregado o backup mais recente","Main save is damaged: loaded the most recent backup"
+hud.resources,"Vida %d/%d  Vigor %d/%d  Energia %d/%d","Life %d/%d  Vigor %d/%d  Energy %d/%d"
+hud.help.inventory,"Setas mover · Enter pegar/soltar · G largar no chão · Esc cancelar · I fechar","Arrows move · Enter pick/place · G drop · Esc cancel · I close"
+hud.help.inventory_pad,"Direcional mover · A pegar/soltar · X largar no chão · B cancelar · Y fechar","D-pad move · A pick/place · X drop · B cancel · Y close"
+gather.completed,%d itens coletados,%d items gathered
+gather.dropped,"Inventário cheio: %d itens caíram no chão","Inventory full: %d items fell to the ground"
+gather.error.unavailable,Nada para coletar aqui,Nothing to gather here
+gather.error.needs_tool,Precisa de uma ferramenta adequada,Needs a suitable tool
+gather.error.delivery_failed,"Não deu para largar o excedente; nada foi coletado","Could not drop the overflow; nothing was gathered"
+pickup.done,%d itens recolhidos,%d items picked up
+pickup.error.full,Inventário cheio,Inventory full
+inventory.title,Inventário,Inventory
+inventory.tab.all,Tudo,All
+inventory.tab.materials,Materiais,Materials
+inventory.tab.tools,Ferramentas,Tools
+inventory.tab.equipment,Equipamentos,Equipment
+inventory.durability,Durabilidade %d/%d,Durability %d/%d
+inventory.broken,Quebrado,Broken
+inventory.empty,Vazio,Empty
+equip.main_hand,Arma principal,Main hand
+equip.off_hand,Arma secundária,Off hand
+equip.head,Cabeça,Head
+equip.body,Corpo,Body
+equip.legs,Pernas,Legs
+equip.accessory_1,Acessório 1,Accessory 1
+equip.accessory_2,Acessório 2,Accessory 2
+item.stone.name,Pedra,Stone
+item.flint.name,Sílex,Flint
+item.wood.name,Madeira,Wood
+item.fiber.name,Fibra,Fiber
+item.stone_pickaxe.name,Picareta de pedra,Stone pickaxe
+item.leather_cap.name,Gorro de couro,Leather cap
+item.travel_charm.name,Amuleto de viagem,Travel charm
+resource.stone_node.name,Rochas,Rocks
+resource.branch_pile.name,Galhos caídos,Fallen branches
+region.prototype.name,Região de protótipo,Prototype region

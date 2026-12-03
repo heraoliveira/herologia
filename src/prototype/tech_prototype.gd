@@ -5,11 +5,15 @@ extends Node2D
 
 const NAVIGATION_AGENT_RADIUS := 4.0
 
+var region: RegionDefinition
 var terrain: TerrainMap
+var inventory_panel: InventoryPanel
 var tiles: TerrainTileSet
 var _views: Dictionary[String, BuildingView] = {}
 var _lamps: Array[Node] = []
 var _prop_cells: Array[Vector2i] = []
+var _resource_views: Dictionary[StringName, ResourceNodeView] = {}
+var _pile_views: Dictionary[String, GroundPileView] = {}
 var _navigation_dirty: bool = false
 
 @onready var ground: Polygon2D = $Ground
@@ -24,24 +28,34 @@ var _navigation_dirty: bool = false
 
 
 func _ready() -> void:
-	terrain = PrototypeRegion.build_terrain()
+	GameSession.start_new_game()
+	region = GameSession.get_region_definition()
+	terrain = RegionBuilder.build_terrain(region)
+	RegionBuilder.apply_resources(terrain, region)
 	_setup_tiles()
 	_setup_cliffs()
-	GameSession.start_new_game()
 	terrain.apply_to_grid(GameSession.base.grid)
 	GameSession.base.building_added.connect(_on_building_added)
 	GameSession.base.building_removed.connect(_on_building_removed)
 	GameSession.base.buildings_reset.connect(_on_buildings_reset)
+	GameSession.region.resource_changed.connect(_on_resource_changed)
+	GameSession.world_items.pile_changed.connect(_on_pile_changed)
+	GameSession.world_items.pile_removed.connect(_on_pile_removed)
 	_spawn_props()
-	for entry: Array in PrototypeRegion.INITIAL_BUILDINGS:
-		GameSession.base.place(entry[0], entry[1], entry[2])
+	_spawn_resources()
+	for building: RegionBuilding in region.buildings:
+		GameSession.base.place(building.building_id, building.origin, building.rotation)
 	player.terrain = terrain
-	player.position = IsoMath.cell_to_screen(PrototypeRegion.PLAYER_START)
+	player.region_id = region.id
+	player.position = IsoMath.cell_to_screen(region.player_start)
 	companion.terrain = terrain
 	companion.leader = player
-	companion.position = IsoMath.cell_to_screen(PrototypeRegion.COMPANION_START)
+	companion.position = IsoMath.cell_to_screen(region.companion_start)
 	build_controller.world = self
 	hud.world = self
+	inventory_panel = InventoryPanel.create(GameSession.inventory, GameSession.equipment, _drop_from_inventory)
+	hud.add_child(inventory_panel)
+	InputRouter.action_pressed.connect(_on_action)
 	_rebuild_navigation()
 	_attach_debug_tools()
 
@@ -61,20 +75,38 @@ func ground_point_of(screen_point: Vector2) -> Vector2:
 	return screen_point - IsoMath.elevation_offset(terrain.get_level(cell) if terrain.has_cell(cell) else 0)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"creature_command") and not build_controller.active:
-		companion.command_to(ground_point_of(player.aim_screen_point))
-	elif not InputActions.debug_tools_enabled():
-		return
-	elif event.is_action_pressed(&"debug_quick_save"):
-		GameSession.save_game()
-	elif event.is_action_pressed(&"debug_quick_load"):
-		GameSession.load_game()
-	elif event.is_action_pressed(&"debug_time_skip") and not build_controller.active:
-		hud.open_time_skip()
-	else:
-		return
-	get_viewport().set_input_as_handled()
+## Ações do mundo (o roteador só entrega as do contexto ativo, ACE-008).
+func _on_action(action: StringName) -> void:
+	match action:
+		&"creature_command":
+			companion.command_to(ground_point_of(player.aim_screen_point))
+		&"interact":
+			_interact()
+		&"inventory_toggle":
+			if not inventory_panel.visible:
+				inventory_panel.open()
+		&"debug_quick_save":
+			GameSession.save_game()
+		&"debug_quick_load":
+			GameSession.load_game()
+		&"debug_time_skip":
+			hud.open_time_skip()
+
+
+## Coleta ou recolhe o que estiver ao alcance: monte no chão primeiro, depois recurso (COL-007).
+func _interact() -> void:
+	var target := Interaction.find_target(region, GameSession.region, GameSession.world_items, IsoMath.screen_to_cell(player.position), GameSession.character.settings.interaction_reach_cells)
+	if target.pile_id != "":
+		var moved := GameSession.world_items.pick_up(target.pile_id, GameSession.inventory)
+		hud.show_message(tr("pickup.done") % moved if moved > 0 else tr("pickup.error.full"))
+	elif target.placement_id != &"":
+		var result := GameSession.gathering.act(target.placement_id)
+		hud.show_gather_result(result)
+
+
+## Larga no chão, na célula do jogador, a pilha de um espaço do inventário (INV-007, COL-005).
+func _drop_from_inventory(index: int) -> bool:
+	return ItemTransfer.drop_from_inventory(GameSession.inventory, index, GameSession.world_items, region.id, IsoMath.screen_to_cell(player.position))
 
 
 func _process(_delta: float) -> void:
@@ -123,23 +155,50 @@ func _setup_cliffs() -> void:
 
 
 func _spawn_props() -> void:
-	var variant := 0
-	for cell: Vector2i in PrototypeRegion.TREES:
-		world_root.add_child(PropFactory.create_tree(IsoMath.cell_to_screen(cell), terrain.get_level(cell), "tree_broadleaf", variant))
+	for prop: RegionProp in region.props:
+		var cell := prop.cell
+		if prop.kind == &"lamp":
+			var lamp := PropFactory.create_lamp(IsoMath.cell_to_screen(cell), terrain.get_level(cell))
+			world_root.add_child(lamp)
+			_lamps.append(lamp)
+		else:
+			world_root.add_child(PropFactory.create_tree(IsoMath.cell_to_screen(cell), terrain.get_level(cell), String(prop.kind), prop.variant))
 		_prop_cells.append(cell)
-		variant += 1
-	for cell: Vector2i in PrototypeRegion.PINES:
-		world_root.add_child(PropFactory.create_tree(IsoMath.cell_to_screen(cell), terrain.get_level(cell), "tree_pine", variant))
-		_prop_cells.append(cell)
-		variant += 1
-	for cell: Vector2i in PrototypeRegion.bush_cells(terrain):
+	for cell: Vector2i in RegionBuilder.bush_cells(region, terrain):
 		var jitter := Vector2(float((cell.x * 7) % 9 - 4), float((cell.y * 5) % 5 - 2))
 		world_root.add_child(PropFactory.create_bush(IsoMath.cell_to_screen(cell) + jitter, terrain.get_level(cell), cell.x + cell.y))
-	for cell: Vector2i in PrototypeRegion.LAMPS:
-		var lamp := PropFactory.create_lamp(IsoMath.cell_to_screen(cell), terrain.get_level(cell))
-		world_root.add_child(lamp)
-		_lamps.append(lamp)
-		_prop_cells.append(cell)
+
+
+func _spawn_resources() -> void:
+	for placement: RegionResource in region.resources:
+		var definition := GameSession.registry.get_definition(placement.resource_id) as ResourceDefinition
+		var view := ResourceNodeView.create(placement, definition, terrain.get_level(placement.cell))
+		world_root.add_child(view)
+		_resource_views[placement.placement_id] = view
+		_prop_cells.append(placement.cell)
+		view.set_available(GameSession.region.is_available(placement.placement_id))
+
+
+func _on_resource_changed(placement_id: StringName) -> void:
+	if _resource_views.has(placement_id):
+		_resource_views[placement_id].set_available(GameSession.region.is_available(placement_id))
+
+
+func _on_pile_changed(pile_id: String) -> void:
+	var items := GameSession.world_items
+	if not items.get_pile_ids(region.id).has(pile_id):
+		return
+	if not _pile_views.has(pile_id):
+		var cell := items.get_cell(pile_id)
+		var view := GroundPileView.create(IsoMath.cell_to_screen(cell), terrain.get_level(cell))
+		world_root.add_child(view)
+		_pile_views[pile_id] = view
+
+
+func _on_pile_removed(pile_id: String) -> void:
+	if _pile_views.has(pile_id):
+		_pile_views[pile_id].queue_free()
+		_pile_views.erase(pile_id)
 
 
 func _on_building_added(instance: BuildingInstance) -> void:

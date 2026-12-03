@@ -7,7 +7,8 @@ extends RefCounted
 ## - Versão de formato com migrações sequenciais; versão mais nova que o jogo é recusada.
 ## - Validação de estrutura antes de devolver qualquer dado.
 
-const FORMAT_VERSION := 1
+## 1: F1. 2: F2 (personagem, inventário, equipamento, itens no chão, região; ver SaveMigrations).
+const FORMAT_VERSION := 2
 const BACKUP_COUNT := 3
 const FILE_NAME := "save.json"
 const SLOT_PATTERN := "^[a-z0-9_-]{1,32}$"

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RegionDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/world/region/region_definition.gd" id="1"]
+[ext_resource type="Script" path="res://src/world/region/region_resource.gd" id="2"]
+[ext_resource type="Script" path="res://src/world/region/region_building.gd" id="3"]
+
+[sub_resource type="Resource" id="res_0"]
+script = ExtResource("2")
+placement_id = &"a"
+resource_id = &"resource.missing_item"
+cell = Vector2i(1, 1)
+
+[sub_resource type="Resource" id="bld_0"]
+script = ExtResource("3")
+building_id = &"building.small_hut"
+origin = Vector2i(3, 3)
+
+[resource]
+script = ExtResource("1")
+id = &"region.depends_on_broken"
+name_key = "region.prototype.name"
+size = Vector2i(8, 8)
+resources = Array[ExtResource("2")]([SubResource("res_0")])
+buildings = Array[ExtResource("3")]([SubResource("bld_0")])

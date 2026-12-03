@@ -34,11 +34,11 @@ Este é o documento central para qualquer agente de IA que trabalhe neste reposi
 
 ## 4. Restrições
 
-- **Conteúdo privado:** nunca copie o conteúdo de `privado/` para arquivos versionados. Reproduza só o que a implementação precisa, com suas palavras, em `docs/`. Nunca tire `privado/` do `.gitignore`.
+- **Documento de design:** `privado/` é o documento de trabalho da direção e fica fora do Git (ADR 0015). Não o versione nem o copie inteiro para arquivos versionados: reproduza em `docs/` só o que a implementação precisa, com suas palavras. Nunca tire `privado/` do `.gitignore`.
 - **Git:** commits, push e pull requests estão autorizados quando coerentes (decisão da direção, 01/12/2026): trabalhe num branch e abra PR para a `main`. Nunca faça rebase, reset, checkout de arquivos, force push ou qualquer operação que descarte mudanças sem autorização explícita.
 - **Arquivos existentes:** entenda a finalidade antes de mover, renomear ou apagar. Renomear um ID de definição exige migração de save.
 - **Credenciais:** nada de chaves, tokens ou senhas no repositório.
-- **Narrativa sigilosa e repositório público:** o repositório é público. A história do jogo (personagens divinos, reviravoltas, antagonistas) fica só no documento de design privado e, quando virar conteúdo, no repositório privado montado em `content_private/` (ADR 0013). Documentos, dados, nomes de arquivo e IDs deste repositório nunca revelam a história.
+- **Repositório privado (ADR 0015):** o repositório e todo o conteúdo são privados por decisão definitiva da direção. O conteúdo narrativo, quando existir, entra em `data/` como as demais definições. Mesmo assim, não versione arquivos locais ignorados, credenciais ou arquivos de outras ferramentas sem verificar a finalidade.
 - **Tradições mitológicas:** a mitologia de Herologia é ficcional. Nunca apresente a ficção como fato histórico ou acadêmico; nunca trate tradições diferentes (em especial as africanas e as religiões vivas) como um bloco único; não faça de divindades de religiões vivas criaturas capturáveis ou inimigos genéricos. As diretrizes completas estão no documento de design.
 - **Resultados:** nunca declare um teste como aprovado sem tê-lo executado. Se não pôde executar, diga isso.
 
@@ -48,6 +48,7 @@ Este é o documento central para qualquer agente de IA que trabalhe neste reposi
 - `snake_case` para arquivos, funções e variáveis; `PascalCase` para `class_name`; sinais no passado.
 - Tipagem estática obrigatória.
 - Textos visíveis ao jogador por chave de tradução (`tr()`).
+- Entrada só por ações e pelo `InputRouter` (ACE-008, ADR 0017); nenhum script lê teclas ou botões direto.
 - Detalhes em [docs/PADROES.md](docs/PADROES.md).
 
 ## 6. Testes

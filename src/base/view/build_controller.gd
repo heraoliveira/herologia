@@ -34,6 +34,7 @@ var _remove_target: String = ""
 func _ready() -> void:
 	for definition: GameDefinition in DataRegistry.get_all("building"):
 		_definition_ids.append(definition.id)
+	InputRouter.action_pressed.connect(handle_action)
 
 
 func get_selected_id() -> StringName:
@@ -50,31 +51,38 @@ func set_active(value: bool) -> void:
 		return
 	active = value
 	remove_mode = false
+	if active:
+		InputRouter.contexts.push(InputActions.Context.BUILD, self)
+	else:
+		InputRouter.contexts.pop(self)
 	queue_redraw()
 	mode_changed.emit(active)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"build_toggle"):
+func _exit_tree() -> void:
+	InputRouter.contexts.pop(self)
+
+
+## Ações do contexto de construção (o roteador só entrega as do contexto ativo, ACE-008).
+func handle_action(action: StringName) -> void:
+	if action == &"build_toggle" and InputRouter.contexts.current() != InputActions.Context.MODAL:
 		set_active(not active)
-		get_viewport().set_input_as_handled()
 		return
 	if not active:
 		return
-	if event.is_action_pressed(&"build_rotate"):
-		rotation_index = posmod(rotation_index + 1, 4)
-	elif event.is_action_pressed(&"build_remove_mode"):
-		remove_mode = not remove_mode
-	elif event.is_action_pressed(&"build_next") and not _definition_ids.is_empty():
-		remove_mode = false
-		selected_index = posmod(selected_index + 1, _definition_ids.size())
-	elif event.is_action_pressed(&"build_confirm"):
-		_try_place()
-	elif event.is_action_pressed(&"build_cancel"):
-		set_active(false)
-	else:
-		return
-	get_viewport().set_input_as_handled()
+	match action:
+		&"build_rotate":
+			rotation_index = posmod(rotation_index + 1, 4)
+		&"build_remove_mode":
+			remove_mode = not remove_mode
+		&"build_next":
+			if not _definition_ids.is_empty():
+				remove_mode = false
+				selected_index = posmod(selected_index + 1, _definition_ids.size())
+		&"build_confirm":
+			_try_place()
+		&"build_cancel":
+			set_active(false)
 
 
 func _process(_delta: float) -> void:

@@ -1,0 +1,35 @@
+class_name NewGameSettings
+extends GameDefinition
+## O que uma partida nova recebe: região inicial e itens iniciais. Também usado pela migração
+## de saves da F1, que ganham o mesmo começo (PER-002).
+
+@export var region_id: StringName = &""
+@export var starting_items: Array[ItemAmount] = []
+
+
+func get_category() -> String:
+	return "config"
+
+
+## Etapa 1: entradas vazias são recusadas aqui, antes de qualquer referência ser seguida (GER-007).
+func _validate_fields() -> PackedStringArray:
+	var problems := PackedStringArray()
+	if region_id == &"":
+		problems.append("region_id vazio")
+	for index: int in starting_items.size():
+		if starting_items[index] == null or starting_items[index].item_id == &"" or starting_items[index].count < 1:
+			problems.append("starting_items[%d] vazio ou sem item" % index)
+	return problems
+
+
+## Etapa 2: a região e os itens iniciais existem (GER-007).
+func validate_references(registry: DefinitionRegistry) -> PackedStringArray:
+	var problems := PackedStringArray()
+	var problem := check_reference(registry, region_id, "region", "region_id")
+	if not problem.is_empty():
+		problems.append(problem)
+	for index: int in starting_items.size():
+		problem = check_reference(registry, starting_items[index].item_id, "item", "starting_items[%d].item_id" % index)
+		if not problem.is_empty():
+			problems.append(problem)
+	return problems

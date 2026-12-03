@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CharacterSettings" format=3]
+
+[ext_resource type="Script" path="res://src/character/stats/character_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"config.character"
+attribute_base = 5
+attribute_min = 1
+attribute_max = 50
+points_per_level = 3
+starting_unspent_points = 0
+life_base = 80.0
+life_per_vitality = 10.0
+vigor_base = 50.0
+vigor_per_vitality = 4.0
+vigor_per_agility = 3.0
+energy_base = 40.0
+energy_per_spirit = 8.0
+life_regen_base = 0.5
+life_regen_per_vitality = 0.1
+vigor_regen_base = 15.0
+vigor_regen_per_agility = 1.0
+vigor_regen_delay = 1.0
+energy_regen_base = 0.4
+energy_regen_per_spirit = 0.12
+move_speed_per_agility = 0.01
+move_speed_cap = 0.15
+heavy_gather_per_strength = 0.04
+physical_power_per_strength = 0.04
+magic_power_per_intelligence = 0.04
+craft_speed_per_intelligence = 0.03
+capture_bonus_per_spirit = 0.01
+affinity_gain_per_spirit = 0.02
+effect_resistance_per_vitality = 0.02
+effect_resistance_cap = 0.5
+interaction_reach_cells = 1
+sprint_vigor_per_second = 10.0
+dodge_vigor_cost = 20.0
+block_vigor_cost = 10.0
+charged_attack_vigor_cost = 25.0

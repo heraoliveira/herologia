@@ -1,7 +1,8 @@
 class_name TimeSkipPanel
 extends PanelContainer
 ## Painel de desenvolvimento para passar o tempo de uma vez (de 1 a 48 horas de jogo).
-## Pausa o jogo enquanto está aberto. Funciona com mouse, teclado (setas, Enter, Esc) e gamepad.
+## Pausa o jogo enquanto está aberto e é modal (ACE-008): nada chega ao mundo. Funciona com
+## mouse, teclado (setas, Enter, Esc) e gamepad (direcional, A, B).
 
 ## Horas escolhidas.
 signal skipped(hours: int)
@@ -29,6 +30,8 @@ func _ready() -> void:
 	_hours.value = DEFAULT_HOURS
 	_hours.custom_minimum_size = Vector2(140, 12)
 	_hours.value_changed.connect(func(_value_changed: float) -> void: _update_value())
+	_hours.gui_input.connect(_on_slider_input)
+	InputRouter.action_pressed.connect(_on_action)
 	_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_confirm.text = tr("time_skip.confirm")
 	_cancel.text = tr("time_skip.cancel")
@@ -49,6 +52,7 @@ func _ready() -> void:
 
 func open() -> void:
 	visible = true
+	InputRouter.contexts.push(InputActions.Context.MODAL, self)
 	get_tree().paused = true
 	reset_size()
 	position = (get_viewport_rect().size - size) * 0.5
@@ -57,19 +61,19 @@ func open() -> void:
 
 func close() -> void:
 	visible = false
+	InputRouter.contexts.pop(self)
 	get_tree().paused = false
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
-		return
-	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"debug_time_skip"):
+func _on_action(action: StringName) -> void:
+	if visible and action == &"ui_cancel" and InputRouter.contexts.is_top(self):
 		close()
-	elif event.is_action_pressed(&"ui_accept") and _hours.has_focus():
+
+
+func _on_slider_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_accept"):
+		_hours.accept_event()
 		_skip()
-	else:
-		return
-	get_viewport().set_input_as_handled()
 
 
 func _skip() -> void:

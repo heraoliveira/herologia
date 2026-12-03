@@ -24,6 +24,8 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 **Revisão de 02/12/2026:** a direção aprovou P-33 e P-34 (agora Definidas) e **retirou a sobrevivência do jogador** (fome e cansaço): SOB-001 e SOB-002 foram revogadas e a configuração "Sobrevivência" saiu de DIF-001. As necessidades das criaturas (CRI-006, TRB-003) não mudam: são administração da base, não sobrevivência do jogador. Clima e temperatura continuam existindo como efeitos do mundo (MUN-005, MUN-008), sem barra de necessidade no jogador.
 
+**Preparação da F2 (02/12/2026):** a direção decidiu que o excedente da coleta cai no chão (COL-001, COL-004 a COL-006) e autorizou o projeto a especificar os atributos (PRG-007 a PRG-011, CMB-008). Entraram também GER-007 (validação em duas etapas), TMP-005 (nenhum intervalo perdido), COL-007 (alcance) e ACE-008 (contextos de entrada). INV-006 continua valendo e passou para a F3. As decisões de design tomadas pelo projeto estão marcadas como **Definido (especificação do projeto, autorizada pela direção)**; os números são provisórios e ficam em `data/config/character.tres`.
+
 ## Prefixos
 
 | Prefixo | Domínio | Prefixo | Domínio |
@@ -78,6 +80,12 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### GER-006 · Textos como chaves de tradução
 **Estado:** Definido (P-21)
 - **Regra:** nenhum texto visível ao jogador é escrito direto no código ou nas cenas. Todo texto usa uma chave de tradução.
+- **Validação:** um teste confere que toda chave citada no código existe na tabela de tradução.
+
+### GER-007 · Validação de dados em duas etapas
+**Estado:** Definido (ARQUITETURA, seção 6; ADR 0018)
+- **Regra:** cada definição é conferida sozinha ao ser carregada (formato do ID, categoria, campos obrigatórios, limites e coerência entre os próprios campos). Depois de carregar todas, as referências entre definições são conferidas (itens, ferramentas, recursos, estruturas, regiões). Uma definição com referência quebrada ou de categoria errada é recusada, e as que dependiam dela também, em cascata. A mensagem diz o arquivo, o ID, o campo e a referência.
+- **Validação:** `tests/unit/core/test_definition_validation.gd`, com definições inválidas de propósito em `tests/fixtures/data_invalid/`.
 
 ---
 
@@ -159,14 +167,22 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 - **Regra:** o combate trata afinidades como identificadores vindos de dados e usa uma tabela de multiplicadores também em dados. Nenhuma afinidade é escrita no código. Um ataque ou criatura sem afinidade é **Neutro** (multiplicador 1 contra tudo).
 - **Validação:** a tabela de multiplicadores só referencia afinidades existentes; trocar a lista de afinidades não exige mudar código.
 
+
+### CMB-008 · Custos de Vigor
+**Estado:** Definido (especificação do projeto, autorizada pela direção, 02/12/2026); números provisórios em dados
+- **Regra:** correr gasta Vigor por segundo (10/s); esquivar (20), bloquear (10 por golpe) e atacar carregado (25) gastam Vigor por ação. Sem Vigor, o personagem anda; uma ação sem Vigor suficiente não acontece (CMB-002). Depois de gastar Vigor, a regeneração espera um atraso curto (1 s).
+- **Fases:** correr está implementado na F2; esquiva, bloqueio e ataque carregado usam estes custos quando entrarem (F3 e F4).
+- **Validação:** `test_sprint_drains_vigor_and_regeneration_waits_the_delay`.
+
 ---
 
 ## COL · Coleta de recursos
 
 ### COL-001 · Sequência de coleta
-**Estado:** Definido · **Origem:** §2.3
-- **Regra:** a coleta verifica ferramenta, habilidade e requisitos antes de começar; acontece por tempo ou por número de ações; adiciona o resultado ao inventário (INV-001); e então o objeto some, muda de aparência ou entra em regeneração.
-- **Exceções:** se o inventário não comporta o resultado, a coleta não consome o recurso (ou o excedente cai no chão, decisão Pendente).
+**Estado:** Definido · **Origem:** §2.3; excedente no chão decidido pela direção em 02/12/2026
+- **Regra:** a coleta verifica ferramenta, habilidade e requisitos antes de começar; acontece por número de ações, com um intervalo mínimo entre elas (a Força encurta o intervalo da coleta pesada, PRG-008); adiciona o resultado ao inventário (INV-001); e então o objeto muda de aparência e entra em regeneração (ou não volta, se o recurso não regenerar).
+- **Inventário cheio:** o que couber entra no inventário e o restante cai no chão, na célula do recurso (COL-004). A coleta nunca perde, duplica ou consome item em silêncio.
+- **Validação:** `tests/integration/world/test_gathering.gd`.
 
 ### COL-002 · Requisitos de ferramenta
 **Estado:** Definido · **Origem:** §2.3
@@ -175,7 +191,24 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### COL-003 · Regeneração de recursos
 **Estado:** Definido (§2.3 e P-17); tempos Pendentes (PD-05)
 - **Regra:** recursos regeneráveis voltam depois de um tempo do relógio do mundo (TMP-001), mesmo com a região fora de foco (TMP-003).
-- **Interações:** o estado de cada recurso coletado é persistido (PER-001).
+- **Interações:** o estado de cada recurso coletado é persistido (PER-001), por um identificador estável do recurso posicionado na região. O retorno acontece no instante certo mesmo num salto de tempo (TMP-005).
+
+### COL-004 · Excedente no chão
+**Estado:** Definido (decisão da direção, 02/12/2026)
+- **Regra:** o que não cabe no inventário ao terminar uma coleta vira itens no chão, na célula do recurso. Itens de tipos diferentes e itens com estado próprio (durabilidade) caem cada um na sua pilha. O recurso só é marcado como coletado depois que todas as pilhas estão no inventário ou no chão; tudo o que a entrega usa é conferido antes de mudar qualquer coisa, então a entrega não falha no meio.
+- **Validação:** `test_overflow_falls_on_the_ground_without_loss_or_duplication`.
+
+### COL-005 · Montes de itens no chão
+**Estado:** Definido (especificação do projeto, autorizada pela direção, 02/12/2026)
+- **Regra:** itens no chão ficam em montes, um por célula. O que cai numa célula que já tem monte entra nele, somando pilhas iguais até o limite (INV-001) e mantendo cada item com estado separado (INV-005). Os montes são estado do jogo: têm identificador, região e célula, e são salvos e carregados (PER-001). Largar uma pilha do inventário no chão segue a mesma regra e é atômico: se o chão recusar, a pilha volta ao lugar.
+
+### COL-006 · Recolher e permanência
+**Estado:** Definido (especificação do projeto, autorizada pela direção, 02/12/2026)
+- **Regra:** recolher um monte passa ao inventário o que couber, na ordem das pilhas; o resto continua no monte. Um monte só deixa de existir quando fica vazio. **Nada no chão desaparece sozinho** (MUN-007): desaparecimento automático, se um dia existir, precisa de decisão documentada da direção.
+
+### COL-007 · Alcance da interação
+**Estado:** Definido (especificação do projeto, autorizada pela direção, 02/12/2026); alcance provisório em dados
+- **Regra:** o personagem coleta e recolhe o que está na própria célula ou nas vizinhas (alcance de 1 célula, distância de Chebyshev). Montes têm prioridade sobre recursos, para o jogador sempre conseguir recolher o que caiu; entre alvos do mesmo tipo vale o mais próximo e, no empate, o de menor identificador.
 
 ---
 
@@ -206,6 +239,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### INV-006 · Itens de missão
 **Estado:** Definido (P-08)
 - **Regra:** itens de missão ficam numa aba própria, não ocupam espaços e não podem ser vendidos nem descartados.
+- **Fase:** implementada na F3, junto do sistema de missões (decisão da direção, 02/12/2026). Até lá não existe item de missão nos dados.
 
 ### INV-007 · Transferência para armazenamento
 **Estado:** Definido · **Origem:** §2.4
@@ -371,6 +405,50 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 - **Regra:** a base evolui em estágios: **Refúgio → Assentamento → Bastião → Santuário**. Cada estágio é alcançado pela progressão da própria base (pesquisa, estruturas, conhecimento), não pelo nível do personagem. Cada estágio reduz a influência sobrenatural ao redor da base (MUN-008).
 - **Liberdade:** a história nunca impõe planta nem lugar. O jogador escolhe onde construir entre os locais válidos, e cada ato da história pede no máximo uma estrutura-marco, posicionável em qualquer lugar da base.
 
+### PRG-007 · Atributos
+**Estado:** Definido (especificação do projeto, autorizada pela direção, 02/12/2026); números provisórios em dados
+- **Regra:** os cinco atributos começam em 5, com mínimo 1 e máximo 50. O valor 5 é a **referência**: nele um atributo não dá bônus nem penalidade, e os bônus contam a partir dele. Os atributos só mudam por investimento (PRG-011) e por modificadores (PRG-010).
+- **Papéis (PRG-002), cada um tocando mais de um pilar:**
+
+| Atributo | Combate | Fora do combate |
+|---|---|---|
+| Força | Dano físico (+4% por ponto) | Coleta pesada mais rápida (+4% por ponto) |
+| Agilidade | Vigor máximo (+3) e regeneração de Vigor (+1/s) | Velocidade de movimento (+1% por ponto, teto de +15%) |
+| Vitalidade | Vida máxima (+10) e regeneração de Vida (+0,1/s), Vigor máximo (+4) | Resistência a efeitos negativos (−2% de duração por ponto, teto de 50%) |
+| Inteligência | Potência mágica (+4% por ponto) | Fabricação e pesquisa mais rápidas (+3% por ponto) |
+| Espírito | Energia máxima (+8) e regeneração de Energia (+0,12/s) | Captura (+1 ponto percentual por ponto) e ganho de afinidade (+2% por ponto) |
+
+- **Equilíbrio:** cada ponto dá algo da ordem de 3% a 8% ao que o atributo governa, e nenhum atributo é só de combate. Vitalidade não dá dano, mas protege; Agilidade tem teto na velocidade e compensa com Vigor; Espírito sustenta magia e criaturas.
+
+### PRG-008 · Valores derivados
+**Estado:** Definido (especificação do projeto, autorizada pela direção, 02/12/2026); coeficientes provisórios em dados
+- **Fórmulas** (A = valor final do atributo; Δ = A − 5):
+  - Vida máxima = 80 + 10 × Vitalidade (130 no início).
+  - Vigor máximo = 50 + 4 × Vitalidade + 3 × Agilidade (85).
+  - Energia máxima = 40 + 8 × Espírito (80).
+  - Regeneração por segundo de jogo: Vida 0,5 + 0,1 × Vitalidade (1,0); Vigor 15 + 1 × Agilidade (20); Energia 0,4 + 0,12 × Espírito (1,0).
+  - Multiplicadores: movimento 1 + mín(0,01 × ΔAgilidade, 0,15); coleta pesada 1 + 0,04 × ΔForça; poder físico 1 + 0,04 × ΔForça; poder mágico 1 + 0,04 × ΔInteligência; fabricação 1 + 0,03 × ΔInteligência; ganho de afinidade 1 + 0,02 × ΔEspírito. Bônus de captura 0,01 × ΔEspírito. Resistência a efeitos 0,02 × ΔVitalidade, entre 0 e 0,5.
+- **Limites:** multiplicadores nunca ficam abaixo de 0,1; máximos e regenerações nunca ficam negativos.
+- **Centralização:** todo cálculo fica em `CharacterStats`; os números ficam em `data/config/character.tres`.
+- **Validação:** `tests/unit/character/test_character_stats.gd`.
+
+### PRG-009 · Vida, Vigor e Energia
+**Estado:** Definido (CMB-002 e especificação do projeto, autorizada pela direção, 02/12/2026)
+- **Regra:** os três recursos começam cheios, regeneram pelo relógio do mundo (TMP-005) até o máximo e nunca passam dele; se o máximo cair (equipamento tirado, efeito encerrado), o valor atual é cortado para o novo máximo na hora e não volta sozinho se o máximo subir de novo. Gastos fixos são tudo ou nada (CMB-002); o gasto contínuo de correr consome o que houver e para quando acaba. Restaurar (consumíveis, descanso) nunca passa do máximo. Vida zero derrota o personagem (CMB-006, F3).
+
+### PRG-010 · Modificadores e efeitos
+**Estado:** Definido (especificação do projeto, autorizada pela direção, 02/12/2026)
+- **Regra:** modificadores alteram qualquer atributo ou valor derivado, de duas formas: **fixo** (soma) e **percentual** (soma de frações). Valor final = (base + soma dos fixos) × (1 + soma dos percentuais), com os limites de PRG-007 e PRG-008. Modificadores de atributo entram antes das fórmulas dos derivados.
+- **Fontes:** equipamento (enquanto equipado e não quebrado, INV-005) e efeitos com duração. Cada fonte é aplicada e removida inteira; um efeito com a mesma fonte é renovado, não somado.
+- **Efeitos negativos** duram menos conforme a resistência da Vitalidade; positivos não. Efeitos terminam no instante certo, mesmo num salto de tempo, e são salvos com o instante em que terminam.
+- **Desacoplamento:** o equipamento não conhece o personagem; a sessão entrega os modificadores dele ao personagem (GER-004).
+
+### PRG-011 · Ganho de atributos
+**Estado:** Definido (especificação do projeto, autorizada pela direção, 02/12/2026); números provisórios
+- **Regra:** o personagem ganha 3 pontos por nível e investe cada ponto em qualquer atributo, até o máximo de 50. Nenhuma escolha bloqueia outra (PRG-001).
+- **Fases:** na F2 existem os pontos guardados e o investimento (domínio e save). Os níveis, a experiência e a interface de investimento entram com a progressão (F8). Uma forma de redistribuir pontos é decisão de balanceamento futura.
+- **O que depende de balanceamento:** todos os números de PRG-007 a PRG-011 e CMB-008 (PD-05).
+
 ---
 
 ## MUN · Mundo, regiões e missões
@@ -413,7 +491,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### MUN-009 · Regiões independentes e escalas
 **Estado:** Definido (P-31)
 - **Regra:** cada região é carregável de forma independente, com dados próprios, para a primeira versão não limitar a expansão. Escalas: o protótipo tem uma região pequena (dois níveis de elevação, um bioma, 3 a 5 espécies); a primeira versão jogável, duas regiões conectadas e de biomas contrastantes (6 a 10 espécies cada, recursos próprios, um ponto de interesse principal e locais para base); o jogo completo cresce por arco, e cada tradição nova traz pelo menos uma região. Os números são provisórios.
-- **Dívida conhecida:** a região do protótipo (`PrototypeRegion`) ainda é montada em código; a partir da F2 as regiões vêm de dados.
+- **Implementação:** regiões são definições (`data/regions/`, `RegionDefinition`): tamanho, chão, níveis, rampas, objetos fixos, recursos posicionados, estruturas iniciais e pontos de partida. O que muda em jogo fica em `RegionState`, salvo por região. A região do protótipo produz o mesmo terreno da F1 (teste de regressão). Na F2 há uma região por partida; transições entram com a segunda região.
 
 ---
 
@@ -465,6 +543,12 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 **Estado:** Definido (PA-06)
 - **Regra:** o tempo do jogo não avança com o jogo fechado.
 
+
+### TMP-005 · Nenhum intervalo perdido
+**Estado:** Definido (ADR 0016, 02/12/2026)
+- **Regra:** todo o tempo que passa no mundo é entregue aos sistemas que dependem dele, uma única vez e em ordem, inclusive em travadas, quedas de FPS e saltos de tempo. O custo por quadro é limitado: o que não cabe num quadro fica guardado e é entregue nos seguintes, nunca descartado. Os passos param nos instantes em que algo muda (um recurso que volta, um efeito que termina). O save guarda o tempo do mundo e o já entregue, e é feito com tudo entregue (R9).
+- **Validação:** `tests/unit/core/test_world_clock.gd` e os testes de regeneração de recursos e de Vida, Vigor e Energia.
+
 ---
 
 ## PER · Persistência
@@ -477,6 +561,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 **Estado:** Definido (§3.6 e P-12)
 - **Regra:** todo save tem a versão do formato. Ao carregar uma versão antiga, as migrações são aplicadas em sequência até a atual. Saves de versão mais nova que o jogo são recusados com aviso.
 - **Validação:** cada versão de formato tem um save de exemplo em `tests/fixtures/saves/` que precisa continuar carregando.
+- **Formatos:** 1 (F1) e 2 (F2: personagem, inventário, equipamento, itens no chão, estado da região; relógio com o tempo já entregue; jogador com a região). A migração 1 → 2 preserva tudo o que existia e dá aos módulos novos o começo de uma partida nova, com IDs derivados do conteúdo (determinística).
 
 ### PER-003 · Escrita atômica e backups
 **Estado:** Definido (P-12)
@@ -549,3 +634,8 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### ACE-007 · Legendas e contraste
 **Estado:** Definido (P-32)
 - **Regra:** toda fala tem legenda, e há opção de contraste alto para a interface e os indicadores.
+
+### ACE-008 · Contextos de entrada
+**Estado:** Definido (ADR 0017, 02/12/2026)
+- **Regra:** a entrada é dividida em contextos (mundo, construção, interface modal). Só as ações do contexto ativo chegam ao jogo; o mesmo botão pode ter papéis diferentes em contextos diferentes, nunca dois papéis no mesmo contexto. Com uma interface modal aberta, nenhum comando chega ao mundo. Fechar um contexto devolve o anterior. Interfaces navegam por foco, com A para confirmar e B para cancelar no gamepad.
+- **Validação:** `tests/integration/input/`.
