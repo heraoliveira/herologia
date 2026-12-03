@@ -167,3 +167,27 @@ func test_invalid_save_is_rejected_without_change() -> void:
 	too_high["attributes"]["agility"] = settings.attribute_max + 1
 	assert_eq(stats.load_save_data(too_high), ERR_INVALID_DATA)
 	assert_eq(stats.to_save_data(), good)
+
+
+# REGRA: PRG-009
+# Um máximo que cai leva o valor atual junto, e o valor não volta sozinho quando o máximo sobe
+# de novo (tirar e repor um equipamento não restaura Vida).
+func test_lowered_maximum_clamps_and_does_not_restore_later() -> void:
+	var bonus := StatModifier.new()
+	bonus.stat = &"life_max"
+	bonus.value = 20.0
+	var base_max := stats.get_stat(&"life_max")
+	stats.set_source_modifiers("equipment", [bonus] as Array[StatModifier])
+	stats.advance_time(0.0, 1000.0)
+	assert_almost_eq(stats.get_resource(CharacterStats.Pool.LIFE), base_max + 20.0, 0.001)
+	stats.set_source_modifiers("equipment", [] as Array[StatModifier])
+	assert_almost_eq(stats.get_resource(CharacterStats.Pool.LIFE), base_max, 0.001)
+	stats.set_source_modifiers("equipment", [bonus] as Array[StatModifier])
+	assert_almost_eq(stats.get_resource(CharacterStats.Pool.LIFE), base_max, 0.001, "não volta sem regenerar")
+	# O mesmo vale para um efeito positivo que termina no relógio.
+	stats.add_effect("bencao", [bonus] as Array[StatModifier], 10.0, false)
+	stats.advance_time(1000.0, 1005.0)
+	stats.advance_time(1005.0, 1011.0)
+	assert_false(stats.has_effect("bencao"))
+	assert_true(stats.get_resource(CharacterStats.Pool.LIFE) <= stats.get_stat(&"life_max") + 0.001)
+

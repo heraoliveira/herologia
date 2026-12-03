@@ -71,6 +71,9 @@ func _validate_fields() -> PackedStringArray:
 		if used.has(placement.cell):
 			problems.append("resources[%d] na mesma célula que %s" % [index, used[placement.cell]])
 		used[placement.cell] = "resources[%d]" % index
+	for index: int in buildings.size():
+		if buildings[index] == null or buildings[index].building_id == &"" or not has_cell(buildings[index].origin):
+			problems.append("buildings[%d] inválido (estrutura ou célula)" % index)
 	if not has_cell(player_start) or not has_cell(companion_start):
 		problems.append("player_start ou companion_start fora da região")
 	return problems

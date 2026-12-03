@@ -7,7 +7,7 @@ Os testes fazem parte da arquitetura: cada módulo nasce com os testes das regra
 | Item | Situação em 02/12/2026 (preparação da F2) |
 |---|---|
 | Framework | GUT 9.7.1 em `addons/gut/`, Godot 4.7.2 |
-| Suíte automatizada | 22 arquivos, **152 testes, todos passando** (executados em modo headless no Godot 4.7.2 para Linux, a mesma versão do Windows). A F1 terminou com 84 |
+| Suíte automatizada | 22 arquivos, **154 testes, todos passando** (executados em modo headless no Godot 4.7.2 para Linux, a mesma versão do Windows). A F1 terminou com 84 |
 | Cobertura por regra | GER-002, GER-003, GER-005 a GER-007, VIS-001, VIS-003, MOV-001, CMB-002, CMB-008, COL-001 a COL-007, INV-001 a INV-005, INV-007, PRG-007 a PRG-011, CON-001 a CON-004, MUN-009, PER-001 a PER-005, TMP-001, TMP-002, TMP-005, TRB-004 (navegação), ACE-001, ACE-002, ACE-008 |
 | Integração | IsoMath × TileMapLayer; malha de navegação com rota pela rampa; save e load da sessão inteira; migração do formato 1 para o 2 com os saves de exemplo; região do protótipo em dados contra a da F1 (somas de verificação); coleta com inventário, chão e relógio; contextos de entrada e interface do inventário com entrada simulada de gamepad; validação de todo o conteúdo de `data/` e de dados inválidos de propósito |
 | Ferramenta de captura | 13 cenários com capturas e conferência de save, load, construção e navegação, rodada no Linux (renderização por software) e no Windows (RTX 3060 Ti, Forward+ e Compatibility), com o mesmo resultado |

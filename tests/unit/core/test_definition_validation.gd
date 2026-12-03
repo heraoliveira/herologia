@@ -77,3 +77,22 @@ func test_broken_reference_cascades_to_who_depends_on_it() -> void:
 	assert_eq(registry.resolve_references(), 2)
 	assert_false(registry.has_definition(&"region.depends_on_broken"))
 	assert_string_contains("\n".join(registry.errors), "resource.missing_item")
+
+
+# REGRA: GER-007
+# Entradas vazias em listas são recusadas na etapa 1, antes de alguma referência ser seguida:
+# a validação informa o problema em vez de quebrar.
+func test_empty_list_entries_are_refused_before_references() -> void:
+	var new_game := NewGameSettings.new()
+	new_game.id = &"config.test_new_game"
+	new_game.region_id = &"region.prototype"
+	new_game.starting_items = [null] as Array[ItemAmount]
+	assert_false(registry.register(new_game, "teste_new_game"))
+	var region := (registry.get_definition(&"region.prototype") as RegionDefinition).duplicate(true) as RegionDefinition
+	region.id = &"region.test_null_building"
+	region.buildings.append(null)
+	assert_false(registry.register(region, "teste_region"))
+	registry.resolve_references()
+	var joined := "\n".join(registry.errors)
+	assert_string_contains(joined, "starting_items[0]")
+	assert_string_contains(joined, "buildings[%d]" % (region.buildings.size() - 1))

@@ -434,7 +434,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 ### PRG-009 · Vida, Vigor e Energia
 **Estado:** Definido (CMB-002 e especificação do projeto, autorizada pela direção, 02/12/2026)
-- **Regra:** os três recursos começam cheios, regeneram pelo relógio do mundo (TMP-005) até o máximo e nunca passam dele; se o máximo cair, o valor atual passa a valer no máximo o novo máximo. Gastos fixos são tudo ou nada (CMB-002); o gasto contínuo de correr consome o que houver e para quando acaba. Restaurar (consumíveis, descanso) nunca passa do máximo. Vida zero derrota o personagem (CMB-006, F3).
+- **Regra:** os três recursos começam cheios, regeneram pelo relógio do mundo (TMP-005) até o máximo e nunca passam dele; se o máximo cair (equipamento tirado, efeito encerrado), o valor atual é cortado para o novo máximo na hora e não volta sozinho se o máximo subir de novo. Gastos fixos são tudo ou nada (CMB-002); o gasto contínuo de correr consome o que houver e para quando acaba. Restaurar (consumíveis, descanso) nunca passa do máximo. Vida zero derrota o personagem (CMB-006, F3).
 
 ### PRG-010 · Modificadores e efeitos
 **Estado:** Definido (especificação do projeto, autorizada pela direção, 02/12/2026)

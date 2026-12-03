@@ -166,6 +166,7 @@ func set_source_modifiers(source: String, modifiers: Array[StatModifier]) -> voi
 		_sources.erase(source)
 	else:
 		_sources[source] = modifiers.duplicate()
+	_clamp_pools()
 	changed.emit()
 
 
@@ -177,6 +178,7 @@ func add_effect(source: String, modifiers: Array[StatModifier], duration: float,
 	remove_effect(source)
 	var effective := duration * (1.0 - get_stat(&"effect_resistance")) if negative else duration
 	_effects.append({"source": source, "modifiers": modifiers.duplicate(), "expires_at": _now + effective, "negative": negative})
+	_clamp_pools()
 	changed.emit()
 
 
@@ -184,6 +186,7 @@ func remove_effect(source: String) -> bool:
 	for index: int in _effects.size():
 		if _effects[index]["source"] == source:
 			_effects.remove_at(index)
+			_clamp_pools()
 			changed.emit()
 			return true
 	return false
@@ -218,6 +221,13 @@ func drain(resource: Pool, amount: float) -> bool:
 	return spend(resource, minf(amount, available))
 
 
+## Se um máximo caiu (equipamento tirado, efeito encerrado), o valor atual passa a valer no
+## máximo o novo máximo e não volta sozinho se o máximo subir de novo (PRG-009).
+func _clamp_pools() -> void:
+	for resource: int in 3:
+		_current[resource] = minf(_current[resource], get_stat(RESOURCE_MAX[resource]))
+
+
 ## Restaura um recurso até o máximo (consumíveis, descanso).
 func restore(resource: Pool, amount: float) -> void:
 	if amount > 0.0:
@@ -242,6 +252,8 @@ func advance_time(from_seconds: float, to_seconds: float) -> void:
 		if float(effect["expires_at"]) > _now + WorldClock.EPSILON:
 			remaining.append(effect)
 	_effects = remaining
+	if _effects.size() != before:
+		_clamp_pools()
 	if _effects.size() != before or elapsed > 0.0:
 		changed.emit()
 
@@ -325,5 +337,6 @@ func load_save_data(data: Dictionary) -> Error:
 		for modifier: Dictionary in entry["modifiers"]:
 			modifiers.append(StatModifier.from_save_data(modifier))
 		_effects.append({"source": entry["source"], "modifiers": modifiers, "expires_at": float(entry["expires_at"]), "negative": entry["negative"]})
+	_clamp_pools()
 	changed.emit()
 	return OK
