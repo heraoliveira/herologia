@@ -2,7 +2,7 @@
 
 - **Estado:** Aceito (orientação da direção sobre PD-11; opções de P-32 aprovadas em 01/12/2026)
 - **Data:** 01/12/2026
-- **Relacionado:** ACE-001 a ACE-006, P-02, P-32
+- **Relacionado:** ACE-001 a ACE-008, P-02, P-32, ADR 0017 (contextos de entrada)
 
 ## Contexto
 A direção pediu que o suporte a controle e a acessibilidade entrem na arquitetura de entrada desde o início, e não numa adaptação tardia. Adaptar depois costuma exigir reescrever mira, menus e telas pensados só para mouse.

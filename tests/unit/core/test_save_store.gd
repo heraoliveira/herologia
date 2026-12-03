@@ -101,9 +101,13 @@ func test_old_version_is_migrated_in_sequence() -> void:
 	store.migrations[0] = func(document: Dictionary) -> Dictionary:
 		document["modules"] = {"migrated": document["modules"]["old"]}
 		return document
+	store.migrations[1] = func(document: Dictionary) -> Dictionary:
+		document["modules"]["steps"] = 2
+		return document
 	var result := store.read("slot_a")
 	assert_eq(result.error, OK)
-	assert_eq(result.modules, {"migrated": true})
+	assert_eq(result.format_version, SaveStore.FORMAT_VERSION)
+	assert_eq(result.modules, {"migrated": true, "steps": 2})
 
 
 # REGRA: PER-002

@@ -4,8 +4,6 @@
 # ---------------------------------------------------------------
 /privado/
 
-# Conteúdo narrativo: repositório privado separado (ADR 0013)
-/content_private/
 
 # Godot 4: cache de importação, classes e credenciais de exportação
 .godot/

@@ -91,9 +91,11 @@ GDScript não tem exceções. O projeto usa três níveis:
 
 ## 9.1. Entrada
 
-- Ações do `InputMap` em inglês e `snake_case`, agrupadas por prefixo: `move_left`, `attack_primary`, `build_rotate`, `ui_inventory`.
+- Ações do `InputMap` em inglês e `snake_case`, agrupadas por prefixo: `move_left`, `attack_primary`, `build_rotate`, `inventory_toggle`.
 - Toda ação nova recebe atalho de teclado ou mouse **e** de gamepad (ACE-001); o teste de entrada falha se faltar um.
-- Scripts consultam ações (`Input.is_action_pressed(&"move_left")` ou eventos com `is_action`), nunca teclas ou botões específicos.
+- Toda ação nova entra num contexto em `InputActions` (mundo, construção ou interface modal, ACE-008); o teste de conflitos falha se ela dividir um botão com outra ação do mesmo contexto.
+- Comandos do jogo chegam pelo `InputRouter` (`action_pressed`, `get_vector`, `is_held`), nunca por `Input` direto: assim só o contexto ativo responde. Interfaces usam o foco do Godot e as ações `ui_*`.
+- Quem abre uma tela ou modo empilha o próprio contexto (`InputRouter.contexts.push(contexto, self)`) e o tira ao fechar (`pop(self)`).
 - Textos de interface que mostram atalhos usam o atalho do dispositivo ativo, nunca um nome de tecla fixo.
 
 ## 10. Depuração

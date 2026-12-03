@@ -2,7 +2,7 @@
 
 - **Estado:** Aceito
 - **Data:** 30/11/2026
-- **Relacionado:** GER-002, GER-003, PER-001, PA-07, §3.2
+- **Relacionado:** GER-002, GER-003, GER-007, PER-001, PA-07, §3.2, ADR 0018 (regiões em dados e validação em duas etapas)
 
 ## Contexto
 A especificação manda separar dados de definição (o que é um lobo) de dados de instância (aquele lobo capturado) e usar `Resource` para os dados estáticos. Falta definir como as instâncias são guardadas e identificadas.

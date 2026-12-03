@@ -16,6 +16,43 @@ const DEVICE_SPECIFIC: Array[StringName] = [&"aim_left", &"aim_right", &"aim_up"
 const DEBUG_ACTIONS: Array[StringName] = [&"debug_quick_save", &"debug_quick_load", &"debug_time_skip"]
 
 
+## Contextos de entrada (ACE-008, ADR 0017). Só as ações do contexto ativo chegam ao jogo;
+## o mesmo botão pode ter papéis diferentes em contextos diferentes (A coleta no mundo e
+## posiciona na construção), nunca dois papéis no mesmo contexto (testado).
+enum Context { WORLD, BUILD, MODAL }
+
+const MOVEMENT: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"sprint", &"aim_left", &"aim_right", &"aim_up", &"aim_down"]
+const WORLD_ACTIONS: Array[StringName] = [
+	&"dodge", &"interact", &"attack_primary", &"ability_primary", &"ability_1", &"ability_2", &"ability_3",
+	&"ability_4", &"inventory_toggle", &"map_toggle", &"pause_menu", &"build_toggle", &"creature_command",
+	&"debug_quick_save", &"debug_quick_load", &"debug_time_skip",
+]
+const BUILD_ACTIONS: Array[StringName] = [&"build_toggle", &"build_rotate", &"build_next", &"build_confirm", &"build_cancel", &"build_remove_mode"]
+## Interfaces modais: a navegação (ui_*) é do foco da interface; o contexto só fecha e larga itens.
+const MODAL_ACTIONS: Array[StringName] = [&"inventory_toggle", &"inventory_drop", &"ui_cancel"]
+
+
+## Ações que valem em cada contexto, em ordem (movimento e mira valem no mundo e na construção).
+static func actions_for(context: Context) -> Array[StringName]:
+	var actions: Array[StringName] = []
+	match context:
+		Context.WORLD:
+			actions.append_array(MOVEMENT)
+			actions.append_array(WORLD_ACTIONS)
+		Context.BUILD:
+			actions.append_array(MOVEMENT)
+			actions.append_array(BUILD_ACTIONS)
+		Context.MODAL:
+			actions.append_array(MODAL_ACTIONS)
+	if debug_tools_enabled():
+		return actions
+	var public: Array[StringName] = []
+	for action: StringName in actions:
+		if not action in DEBUG_ACTIONS:
+			public.append(action)
+	return public
+
+
 ## Ação → lista de eventos padrão.
 static func build_defaults() -> Dictionary[StringName, Array]:
 	return {
@@ -32,7 +69,7 @@ static func build_defaults() -> Dictionary[StringName, Array]:
 		&"ability_2": [_key(KEY_2), _button(JOY_BUTTON_DPAD_RIGHT)],
 		&"ability_3": [_key(KEY_3), _button(JOY_BUTTON_DPAD_DOWN)],
 		&"ability_4": [_key(KEY_4), _button(JOY_BUTTON_DPAD_LEFT)],
-		&"inventory_toggle": [_key(KEY_TAB), _button(JOY_BUTTON_Y)],
+		&"inventory_toggle": [_key(KEY_I), _button(JOY_BUTTON_Y)],
 		&"map_toggle": [_key(KEY_M), _button(JOY_BUTTON_BACK)],
 		&"pause_menu": [_key(KEY_ESCAPE), _button(JOY_BUTTON_START)],
 		&"build_toggle": [_key(KEY_B), _button(JOY_BUTTON_RIGHT_STICK)],
@@ -41,6 +78,7 @@ static func build_defaults() -> Dictionary[StringName, Array]:
 		&"build_confirm": [_mouse(MOUSE_BUTTON_LEFT), _button(JOY_BUTTON_A)],
 		&"build_cancel": [_mouse(MOUSE_BUTTON_RIGHT), _button(JOY_BUTTON_B)],
 		&"build_remove_mode": [_key(KEY_X), _button(JOY_BUTTON_Y)],
+		&"inventory_drop": [_key(KEY_G), _button(JOY_BUTTON_X)],
 		&"creature_command": [_key(KEY_C), _mouse(MOUSE_BUTTON_MIDDLE), _button(JOY_BUTTON_X)],
 		&"aim_left": [_axis(JOY_AXIS_RIGHT_X, -1.0)],
 		&"aim_right": [_axis(JOY_AXIS_RIGHT_X, 1.0)],
@@ -50,6 +88,12 @@ static func build_defaults() -> Dictionary[StringName, Array]:
 		&"debug_quick_load": [_key(KEY_F4)],
 		&"debug_time_skip": [_key(KEY_T)],
 	}
+
+
+## Atalhos de gamepad que o Godot não põe nas ações de interface (ui_*), para toda tela ser
+## usável sem mouse nem teclado (ACE-003): confirmar com A e cancelar com B.
+static func ui_gamepad_events() -> Dictionary[StringName, Array]:
+	return {&"ui_accept": [_button(JOY_BUTTON_A)], &"ui_cancel": [_button(JOY_BUTTON_B)]}
 
 
 ## Se as ferramentas de desenvolvimento existem nesta build. Em builds de distribuição
@@ -71,6 +115,11 @@ static func register_defaults(include_debug: bool = debug_tools_enabled()) -> vo
 		InputMap.action_erase_events(action)
 		for event: InputEvent in defaults[action]:
 			InputMap.action_add_event(action, event)
+	var ui := ui_gamepad_events()
+	for action: StringName in ui:
+		for event: InputEvent in ui[action]:
+			if not InputMap.action_has_event(action, event):
+				InputMap.action_add_event(action, event)
 
 
 static func is_keyboard_or_mouse(event: InputEvent) -> bool:

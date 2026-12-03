@@ -13,6 +13,9 @@ extends GameDefinition
 @export_range(0.0, 1.0, 0.001) var start_time_of_day: float = 0.35
 ## Limite de ticks processados num único quadro, para o jogo não travar depois de uma pausa longa do sistema.
 @export_range(1, 1000, 1) var max_ticks_per_frame: int = 32
+## Maior passo entregue aos consumidores de uma vez, em segundos de jogo (recuperação de atraso,
+## saltos e saves). Consumidores fazem conta por intervalo, então passos maiores só reduzem custo.
+@export_range(0.25, 3600.0, 0.25) var max_segment_seconds: float = 60.0
 
 
 func get_category() -> String:
@@ -23,4 +26,6 @@ func _validate_fields() -> PackedStringArray:
 	var problems := PackedStringArray()
 	if dawn >= dusk:
 		problems.append("dawn deve ser menor que dusk")
+	if max_segment_seconds < 1.0 / ticks_per_second:
+		problems.append("max_segment_seconds menor que um tick")
 	return problems

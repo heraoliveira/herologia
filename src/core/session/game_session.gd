@@ -6,11 +6,19 @@ extends Node
 
 signal session_started()
 
-const CLOCK_SETTINGS_ID := &"config.world_clock"
 const QUICK_SLOT := "quick"
+## Fonte dos modificadores do equipamento no personagem (PRG-010).
+const EQUIPMENT_SOURCE := "equipment"
 
+var registry: DefinitionRegistry
 var clock: WorldClock
 var base: BaseState
+var character: CharacterStats
+var inventory: Inventory
+var equipment: Equipment
+var world_items: WorldItems
+var region: RegionState
+var gathering: GatheringService
 var save_store := SaveStore.new()
 var active: bool = false
 
@@ -18,29 +26,79 @@ var active: bool = false
 var _saveables: Dictionary[String, Object] = {}
 
 
-## Começa uma partida nova, descartando a anterior.
-func start_new_game(registry: DefinitionRegistry = null) -> void:
-	var source: DefinitionRegistry = registry if registry != null else _default_registry()
-	var clock_settings := source.get_definition(CLOCK_SETTINGS_ID) as ClockSettings
-	if clock_settings == null:
-		push_error("GameSession: definição '%s' ausente; usando valores padrão" % CLOCK_SETTINGS_ID)
-		clock_settings = ClockSettings.new()
-	clock = WorldClock.new(clock_settings)
-	base = BaseState.new(source)
+## Começa uma partida nova, descartando a anterior. Os módulos começam pelos mesmos dados
+## iniciais que a migração de saves antigos usa (`NewGameState`).
+func start_new_game(source_registry: DefinitionRegistry = null) -> void:
+	if active:
+		end_game()
+	registry = source_registry if source_registry != null else _default_registry()
+	var new_game := _require(NewGameState.NEW_GAME_ID) as NewGameSettings
+	var region_definition := registry.get_definition(new_game.region_id) as RegionDefinition
+	clock = WorldClock.new(_require(NewGameState.CLOCK_SETTINGS_ID) as ClockSettings)
+	base = BaseState.new(registry)
+	character = CharacterStats.new(_require(NewGameState.CHARACTER_SETTINGS_ID) as CharacterSettings)
+	inventory = Inventory.new(registry, _require(NewGameState.INVENTORY_SETTINGS_ID) as InventorySettings)
+	equipment = Equipment.new(registry)
+	world_items = WorldItems.new(registry, inventory.settings)
+	region = RegionState.new(region_definition)
+	gathering = GatheringService.new(registry, region, inventory, world_items, clock, _gather_speed)
+	equipment.changed.connect(_apply_equipment_modifiers)
+	clock.add_consumer(region)
+	clock.add_consumer(character)
+	var initial := NewGameState.modules(registry, clock.elapsed_seconds, InstanceId.generate)
+	for key: String in initial:
+		var error: Error = _domain_saveables()[key].call("load_save_data", initial[key])
+		assert(error == OK, "dados iniciais inválidos em '%s'" % key)
 	# Participantes de cena (jogador, criatura) continuam registrados: eles entram e saem
 	# do save pelo próprio ciclo de vida. Só os serviços de domínio são trocados.
-	register_saveable(WorldClock.SAVE_KEY, clock)
-	register_saveable(BaseState.SAVE_KEY, base)
+	var services := _domain_saveables()
+	services[WorldClock.SAVE_KEY] = clock
+	services[BaseState.SAVE_KEY] = base
+	for key: String in services:
+		register_saveable(key, services[key])
+	save_store.migrations = SaveMigrations.build(registry)
 	active = true
 	session_started.emit()
 
 
 func end_game() -> void:
 	active = false
-	unregister_saveable(WorldClock.SAVE_KEY)
-	unregister_saveable(BaseState.SAVE_KEY)
+	for key: String in [WorldClock.SAVE_KEY, BaseState.SAVE_KEY, CharacterStats.SAVE_KEY, Inventory.SAVE_KEY,
+			Equipment.SAVE_KEY, WorldItems.SAVE_KEY, RegionState.SAVE_KEY]:
+		unregister_saveable(key)
 	clock = null
 	base = null
+	character = null
+	inventory = null
+	equipment = null
+	world_items = null
+	region = null
+	gathering = null
+
+
+func get_region_definition() -> RegionDefinition:
+	return region.region if region != null else null
+
+
+func _domain_saveables() -> Dictionary:
+	return {
+		CharacterStats.SAVE_KEY: character, Inventory.SAVE_KEY: inventory, Equipment.SAVE_KEY: equipment,
+		WorldItems.SAVE_KEY: world_items, RegionState.SAVE_KEY: region,
+	}
+
+
+func _apply_equipment_modifiers() -> void:
+	character.set_source_modifiers(EQUIPMENT_SOURCE, equipment.get_modifiers())
+
+
+func _gather_speed(heavy: bool) -> float:
+	return character.get_stat(&"heavy_gather_speed" if heavy else &"gather_speed")
+
+
+func _require(definition_id: StringName) -> GameDefinition:
+	var definition := registry.get_definition(definition_id)
+	assert(definition != null, "GameSession: definição '%s' ausente ou inválida" % definition_id)
+	return definition
 
 
 ## Registra um participante do save. Cenas (ex.: o jogador) se registram ao entrar.
@@ -82,6 +140,8 @@ func apply_save_data(modules: Dictionary) -> Error:
 func save_game(slot: String = QUICK_SLOT) -> Error:
 	if not active:
 		return ERR_UNCONFIGURED
+	# O save reflete o estado real: todo o tempo decorrido já foi entregue aos sistemas (R9).
+	clock.catch_up()
 	var error := save_store.write(slot, collect_save_data(), str(ProjectSettings.get_setting("application/config/version")))
 	if error == OK:
 		EventBus.game_saved.emit(slot)

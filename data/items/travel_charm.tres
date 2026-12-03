@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/inventory/item_definition.gd" id="1"]
+[ext_resource type="Script" path="res://src/character/stats/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="mod_0"]
+script = ExtResource("2")
+stat = &"move_speed"
+mode = 1
+value = 0.05
+
+[sub_resource type="Resource" id="mod_1"]
+script = ExtResource("2")
+stat = &"vigor_regen"
+mode = 1
+value = 0.1
+
+[resource]
+script = ExtResource("1")
+id = &"item.travel_charm"
+name_key = "item.travel_charm.name"
+kind = 2
+icon_name = "travel_charm"
+weight = 0.1
+max_durability = 200
+equip_slot = 6
+modifiers = Array[ExtResource("2")]([SubResource("mod_0"), SubResource("mod_1")])
