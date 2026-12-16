@@ -31,6 +31,9 @@ LEATHER = [(56, 34, 26), (90, 56, 38), (128, 84, 54), (166, 116, 76)]
 FIBER = [(70, 80, 34), (112, 122, 48), (160, 164, 72), (206, 202, 116)]
 BERRY = [(74, 16, 40), (132, 28, 52), (196, 52, 70), (244, 120, 120)]
 MINT = [(22, 70, 58), (38, 114, 84), (72, 160, 104), (150, 214, 150)]
+LINEN = [(120, 100, 84), (176, 156, 132), (220, 206, 180), (246, 240, 224)]
+HIDE = [(60, 34, 30), (104, 62, 44), (146, 96, 62), (190, 140, 96)]
+TUFT = [(40, 46, 86), (70, 84, 150), (120, 140, 210), (196, 214, 250)]
 
 
 def blank(width: int, height: int) -> np.ndarray:
@@ -180,6 +183,11 @@ ICONS = {
     "leather_cap": lambda i, m: (ellipsoid(i, m, (8, 9), (6, 5), LEATHER, 5), stick(i, m, (2.5, 10), (13.5, 10), LEATHER, 0.9)),
     "berry": lambda i, m: [ellipsoid(i, m, c, (2.6, 2.6), BERRY, k, False) for k, c in enumerate([(6, 10), (10, 9), (8, 6), (11, 12.5)])],
     "mint_leaf": lambda i, m: (stick(i, m, (4, 13), (8, 8), MINT[:3], 0.7), ellipsoid(i, m, (9.5, 6.5), (4.8, 3.2), MINT, 8, False)),
+    "bandage": lambda i, m: (ellipsoid(i, m, (7, 9), (5, 4.2), LINEN, 9), ellipsoid(i, m, (11.5, 11.5), (2.4, 2.4), LINEN[1:], 10, False)),
+    "binding_cord": lambda i, m: [stick(i, m, (8 + 5 * math.cos(a), 8.5 + 4 * math.sin(a)), (8 + 5 * math.cos(a + 0.75), 8.5 + 4 * math.sin(a + 0.75)), FIBER, 1.0) for a in [k * 0.7 for k in range(9)]] + [stick(i, m, (11, 11), (14, 14), FIBER, 0.8)],
+    "wooden_club": lambda i, m: (stick(i, m, (3, 14), (10, 6), style.PLANK, 1.2), ellipsoid(i, m, (11, 4.8), (3.4, 3.2), style.BARK, 11)),
+    "hide": lambda i, m: ellipsoid(i, m, (8, 8.5), (6, 4.8), HIDE, 12),
+    "strange_tuft": lambda i, m: [ellipsoid(i, m, (5 + 3 * k, 7 + (k % 2) * 2), (2.2, 5.0), TUFT, 13 + k, False) for k in range(3)],
     "travel_charm": lambda i, m: (stick(i, m, (4, 3), (8, 9), GOLD, 0.6), stick(i, m, (12, 3), (8, 9), GOLD, 0.6), ellipsoid(i, m, (8, 11), (3, 3), GEM, 6, False)),
 }
 
