@@ -117,3 +117,12 @@ inventory.mark.broken,x,x
 inventory.mark.active,"▸ %s","▸ %s"
 inventory.mark.held,▲,▲
 sheet.invest_mark,+,+
+building.campfire.name,Fogueira,Campfire
+building.bed.name,Cama,Bed
+building.workbench.name,Bancada,Workbench
+building.fence.name,Cerca,Fence
+construction.in_progress,%s: obra em andamento (%d s),%s: under construction (%d s)
+construction.blocked,A área da obra está ocupada agora,The construction area is occupied right now
+construction.started,Obra iniciada: %s,Construction started: %s
+construction.delivered,Materiais entregues. Faltam: %s,Materials delivered. Still needed: %s
+construction.no_materials,Faltam materiais: %s,Missing materials: %s

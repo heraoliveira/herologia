@@ -36,6 +36,7 @@ func _ready() -> void:
 	GameSession.base.building_added.connect(_on_building_added)
 	GameSession.base.building_removed.connect(_on_building_removed)
 	GameSession.base.buildings_reset.connect(_on_buildings_reset)
+	GameSession.base.building_changed.connect(_on_building_changed)
 	GameSession.region.resource_changed.connect(_on_resource_changed)
 	GameSession.world_items.pile_changed.connect(_on_pile_changed)
 	GameSession.world_items.pile_removed.connect(_on_pile_removed)
@@ -100,14 +101,45 @@ func _interact() -> void:
 	var cell := IsoMath.screen_to_cell(player.position)
 	var reach := GameSession.character.settings.interaction_reach_cells
 	var target := Interaction.find_target(region, GameSession.region, GameSession.world_items, GameSession.base, terrain, cell, reach)
-	if target.storage_id != "":
-		inventory_panel.open(GameSession.base.get_building(target.storage_id).storage)
+	if target.building_id != "":
+		_interact_with_building(GameSession.base.get_building(target.building_id))
 	elif target.pile_id != "":
 		var moved := GameSession.world_items.pick_up(target.pile_id, GameSession.inventory)
 		hud.show_message(tr("pickup.done") % moved if moved > 0 else tr("pickup.error.full"))
 	elif target.placement_id != &"":
 		var result := GameSession.gathering.act(target.placement_id)
 		hud.show_gather_result(result)
+
+
+## Obra: entrega materiais ou mostra o andamento. Pronta: usa a função da estrutura.
+func _interact_with_building(building: BuildingInstance) -> void:
+	var definition := GameSession.base.get_definition(building.definition_id)
+	match building.state:
+		BuildingInstance.State.PLANNED:
+			var status := GameSession.base.deliver(building.id, GameSession.material_provider())
+			hud.show_message(_delivery_message(building, definition, status))
+		BuildingInstance.State.BUILDING:
+			var left := ceili(building.complete_at - GameSession.clock.processed_seconds)
+			hud.show_message(tr("construction.in_progress") % [tr(definition.name_key), maxi(left, 0)])
+		BuildingInstance.State.COMPLETE:
+			if building.storage != null:
+				inventory_panel.open(building.storage)
+
+
+func _delivery_message(building: BuildingInstance, definition: BuildingDefinition, status: BaseState.DeliveryStatus) -> String:
+	match status:
+		BaseState.DeliveryStatus.BLOCKED:
+			return tr("construction.blocked")
+		BaseState.DeliveryStatus.NOT_PLANNED:
+			return ""
+	if building.state != BuildingInstance.State.PLANNED:
+		return tr("construction.started") % tr(definition.name_key)
+	var parts := PackedStringArray()
+	var missing := building.missing(definition)
+	for item_id: StringName in missing:
+		parts.append("%d %s" % [missing[item_id], tr(GameSession.inventory.get_definition(item_id).name_key)])
+	var key := "construction.delivered" if status == BaseState.DeliveryStatus.DELIVERED else "construction.no_materials"
+	return tr(key) % ", ".join(parts)
 
 
 ## Larga no chão, na célula do jogador, a pilha de um espaço do inventário (INV-007, COL-005).
@@ -130,6 +162,8 @@ func _process(_delta: float) -> void:
 	var darkness := DayNightModulate.darkness(GameSession.clock.get_time_of_day(), GameSession.clock.settings)
 	for lamp: Node in _lamps:
 		PropFactory.update_lamp(lamp, darkness)
+	for view: Node in get_tree().get_nodes_in_group(BuildingView.LIGHT_GROUP):
+		(view as BuildingView).update_light(darkness)
 	if _navigation_dirty:
 		_navigation_dirty = false
 		_rebuild_navigation()
@@ -231,6 +265,14 @@ func _on_building_removed(instance_id: String) -> void:
 	_navigation_dirty = true
 
 
+## A obra mudou de estado: a vista é refeita (translúcida, sem colisão, ou pronta).
+func _on_building_changed(instance: BuildingInstance) -> void:
+	var view: BuildingView = _views.get(instance.id)
+	if view != null and view.solid != instance.is_complete():
+		_on_building_removed(instance.id)
+		_on_building_added(instance)
+
+
 func _on_buildings_reset() -> void:
 	for view: BuildingView in _views.values():
 		view.queue_free()
@@ -242,6 +284,8 @@ func _on_buildings_reset() -> void:
 func _rebuild_navigation() -> void:
 	var obstacles: Array[PackedVector2Array] = []
 	for view: BuildingView in _views.values():
+		if not view.solid:
+			continue
 		var polygon := PackedVector2Array()
 		for point: Vector2 in view.footprint_polygon:
 			polygon.append(point + view.position)

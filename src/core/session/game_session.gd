@@ -55,6 +55,8 @@ func start_new_game(source_registry: DefinitionRegistry = null) -> void:
 	base.obstruction = _obstruction_at
 	clock.add_consumer(region)
 	clock.add_consumer(character)
+	clock.add_consumer(base)
+	base.set_now(clock.processed_seconds)
 	var initial := NewGameState.modules(registry, clock.elapsed_seconds, InstanceId.generate)
 	var targets := _domain_saveables()
 	targets[BaseState.SAVE_KEY] = base
@@ -89,19 +91,40 @@ func end_game() -> void:
 	gathering = null
 
 
-## Tira uma estrutura do mundo. O que ela guardava cai no chão, na célula de origem, num monte
-## (INV-009, COL-005); se o chão recusar, nada muda. Devolve se a estrutura saiu.
+## Desfaz uma estrutura (CON-006): obra não pronta devolve tudo o que foi entregue; pronta
+## devolve a parte de demolição. A devolução entra no inventário; o que não couber e o que a
+## estrutura guardava caem num monte na célula dela (INV-009, COL-004). Se o chão recusar, nada
+## muda. Devolve se a estrutura saiu.
 func remove_building(instance_id: String) -> bool:
 	var instance := base.get_building(instance_id)
 	if instance == null:
 		return false
+	var inventory_before := inventory.to_save_data()
 	var storage_before := instance.storage.to_save_data() if instance.storage != null else {}
-	var stored := base.take_all_stored(instance_id)
-	if not stored.is_empty() and world_items.drop(region.region.id, instance.origin, stored).is_empty():
-		var restored := instance.storage.load_save_data(storage_before)
-		push_error("GameSession: o chão recusou o conteúdo de %s; nada mudou (%s)" % [instance_id, error_string(restored)])
+	var to_ground := base.take_all_stored(instance_id)
+	for stack: ItemStack in base.refund_for(instance_id):
+		var remainder := inventory.add(stack)
+		if remainder != null:
+			to_ground.append(remainder)
+	if not to_ground.is_empty() and world_items.drop(region.region.id, instance.origin, to_ground).is_empty():
+		inventory.load_save_data(inventory_before)
+		if instance.storage != null:
+			instance.storage.load_save_data(storage_before)
+		push_error("GameSession: o chão recusou o que %s devolveria; nada mudou" % instance_id)
 		return false
 	return base.remove(instance_id)
+
+
+## Materiais para obras e receitas: o inventário do jogador e, depois, os baús prontos da base
+## (CON-008, PRD-004), na ordem dos IDs.
+func material_provider() -> MaterialProvider:
+	var sources: Array[Inventory] = [inventory]
+	var buildings := base.get_buildings()
+	buildings.sort_custom(func(a: BuildingInstance, b: BuildingInstance) -> bool: return a.id < b.id)
+	for building: BuildingInstance in buildings:
+		if building.storage != null and building.is_complete():
+			sources.append(building.storage)
+	return MaterialProvider.new(sources)
 
 
 ## Registra um ator cuja célula a construção deve respeitar (o jogador, a criatura).
@@ -186,6 +209,7 @@ func apply_save_data(modules: Dictionary) -> Error:
 			push_error("GameSession: '%s' falhou depois de validado" % key)
 			return error
 	_drop_load_overflow(modules)
+	base.set_now(clock.processed_seconds)
 	if gathering != null:
 		gathering.reset_cooldown()
 	return OK

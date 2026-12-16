@@ -10,11 +10,11 @@ extends RefCounted
 
 class Target:
 	var pile_id: String = ""
-	var storage_id: String = ""
+	var building_id: String = ""
 	var placement_id: StringName = &""
 
 	func is_empty() -> bool:
-		return pile_id.is_empty() and storage_id.is_empty() and placement_id == &""
+		return pile_id.is_empty() and building_id.is_empty() and placement_id == &""
 
 
 static func find_target(region: RegionDefinition, state: RegionState, items: WorldItems, base: BaseState, terrain: TerrainMap, cell: Vector2i, reach: int) -> Target:
@@ -30,7 +30,7 @@ static func find_target(region: RegionDefinition, state: RegionState, items: Wor
 	if base != null:
 		var ids: Array[String] = []
 		for building: BuildingInstance in base.get_buildings():
-			if building.storage != null:
+			if base.is_interactable(building):
 				ids.append(building.id)
 		ids.sort()
 		for building_id: String in ids:
@@ -38,8 +38,8 @@ static func find_target(region: RegionDefinition, state: RegionState, items: Wor
 				var distance := _chebyshev(cell, occupied)
 				if can_reach(terrain, cell, occupied, reach) and distance < best:
 					best = distance
-					target.storage_id = building_id
-		if not target.storage_id.is_empty():
+					target.building_id = building_id
+		if not target.building_id.is_empty():
 			return target
 	var placement_ids: Array[StringName] = []
 	for placement: RegionResource in region.resources:
