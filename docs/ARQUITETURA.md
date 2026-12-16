@@ -57,10 +57,10 @@ Por que o domínio fica em `RefCounted` e não em nós: testes sem árvore de ce
 | **character** | Movimento, atributos, valores derivados, Vida, Vigor, Energia, modificadores e efeitos do jogador | core | Ações de entrada, modificadores por fonte (equipamento, efeitos), tempo | `CharacterStats` (consumidor do relógio), `CharacterSettings`, `StatModifier`, posição lógica | MOV-*, PRG-002, PRG-007 a PRG-011, CMB-002, CMB-008 | Fórmulas, limites, modificadores, regeneração por intervalo, efeitos | F1–F2 |
 | **components** | Vida, Vigor, Energia, efeitos, habilidades compartilhadas entre jogador, criaturas e inimigos (CMB-003) | core | Dano, curas, efeitos | Sinais de mudança e derrota | CMB-002 a CMB-005 | Limites, regeneração, acúmulo | F3–F4 (na F2 os recursos e modificadores vivem em `CharacterStats`; são extraídos para cá quando a criatura e os inimigos precisarem deles) |
 | **combat** | Ações de combate, cálculo de dano e tabela de afinidades | components, core | Atacante, alvo, habilidade, definições de afinidade | Resultado do dano, eventos de abate | CMB-001, CMB-006, CMB-007 | Cada etapa do cálculo; tabela só com afinidades existentes | F3 (básico), F4 |
-| **inventory** | Itens, inventário em espaços, equipamento, durabilidade | core, character (`StatModifier` dos equipamentos) | Itens de coleta, transferências, pedidos da interface | `Inventory` e `Equipment` (API pública: `fit_count`, `add`, `take`, `put`, `move`, `transfer_to`), `ItemStack`, `ItemDefinition`; `MaterialProvider` na F3 | INV-001 a INV-005, INV-007 | Empilhamento, transbordo, recusa atômica, transferência, durabilidade, equipamento | F2 |
+| **inventory** | Itens, inventário em espaços, equipamento, durabilidade | core, character (`StatModifier` dos equipamentos) | Itens de coleta, transferências, pedidos da interface | `Inventory` e `Equipment` (API pública: `fit_count`, `add`, `take`, `put`, `move`, `move_to`, `transfer_to`), `ItemStack`, `ItemDefinition`, `ItemUse` (uso de consumíveis sobre o `CharacterStats`); `MaterialProvider` na F3 | INV-001 a INV-005, INV-007, INV-008 | Empilhamento, transbordo, recusa atômica, transferência, durabilidade, equipamento | F2 |
 | **world** | Regiões em dados, terreno, recursos e coleta, itens no chão, regeneração, transições, exploração, eventos, influência | core, inventory (API pública) | Ações de coleta, tempo | `RegionDefinition`, `RegionState` (consumidor do relógio), `RegionBuilder`, `GatheringService`, `WorldItems`, `ItemTransfer` | COL-*, MUN-001 a MUN-003, MUN-009 | Regressão da região do protótipo; coleta sem perda; montes no chão; regeneração no instante certo | F1 (cena de teste), F2–F9 |
 | **creatures** | Espécies, instâncias, vínculo (captura), equipe, afinidade, capacidades | core, components | Ações de captura, tempo, comida | Instâncias de criatura, aptidões por capacidade | CRI-* | Chance de captura, instância independente, classificação válida | F1 (navegação), F3, F5 |
-| **base** | Grade de construção, posicionamento, obras, produção, trabalhadores, armazenamento da base, funcionamento à distância | core, inventory e creatures (via contratos) | Pedidos de construção, materiais, trabalhadores, tempo | Estruturas, filas de produção e tarefas, relatório de retorno | CON-*, PRD-*, TRB-*, TMP-003 | Validação por motivo; equivalência entre simulação detalhada e à distância | F1 (grade), F3, F6–F7 |
+| **base** | Grade de construção, posicionamento, obras, produção, trabalhadores, armazenamento da base, funcionamento à distância | core, inventory e creatures (via contratos) | Pedidos de construção, materiais, trabalhadores, tempo | Estruturas (com armazenamento opcional: `find_storage_near`, `take_all_stored`), filas de produção e tarefas, relatório de retorno | CON-*, INV-009, PRD-*, TRB-*, TMP-003 | Validação por motivo; equivalência entre simulação detalhada e à distância | F1 (grade), F3, F6–F7 |
 | **progression** | Talentos, especializações, pesquisa | core | Experiência, pontos | Modificadores para outros módulos | PRG-* | Requisitos de talento | F8 |
 | **quests** | Objetivos e progresso de missões | core (só eventos) | Eventos do jogo | Progresso, recompensas | MUN-004 | Avanço por evento | F3 |
 | **threats** | Ameaças à base e eventos regionais | core, world, base (via contratos) | Tempo, influência, configuração | Avisos e eventos de ameaça | MUN-005 a MUN-007 | Aviso prévio; nenhuma perda irreversível | F9 |
@@ -91,6 +91,7 @@ flowchart LR
     character -.-> components
     inventory --> character
     world --> inventory
+    base --> inventory
     base -. MaterialProvider .-> inventory
     base -. WorkerProvider .-> creatures
     character -. modificadores .-> progression
@@ -102,6 +103,7 @@ Leia "A → B" como "A depende de B", a mesma convenção do diagrama da seção
 
 - **`character -.-> components`:** planejado; na F2 os recursos ainda estão em `CharacterStats`.
 - **`world --> inventory`:** o mundo usa a API pública do inventário (`fit_count`, `add`, `take`, `put`) e as pilhas (`ItemStack`); o inventário não conhece o mundo. Por ser uma dependência num sentido só, para um módulo mais baixo, não precisa de contrato separado.
+- **`base --> inventory`:** uma construção com armazenamento (o baú, INV-009) guarda um `Inventory` próprio, criado e salvo pela `BaseState`. É a mesma dependência num sentido só de `world --> inventory`: a base usa a API pública e o inventário não conhece a base. O pedido de materiais das obras (F3) continua indo pelo contrato `MaterialProvider`.
 - **`inventory --> character`:** equipamentos declaram `StatModifier` e validam a estatística alvo em `CharacterStats.is_stat`. O personagem não conhece o equipamento: a `GameSession` entrega a ele os modificadores do equipamento por fonte (PRG-010).
 - **Raiz de composição:** `src/core/session/` (`GameSession`, `NewGameState`) e `src/core/save/migrations/` criam e ligam os serviços de todos os módulos. Ficam acima dos módulos e não são importados por nenhum deles; o resto do núcleo continua sem conhecer módulos.
 
@@ -199,7 +201,8 @@ Ver [ADR 0005](decisions/0005-persistencia.md) e as regras PER-001 a PER-005.
 - Serviços de domínio são registrados pela `GameSession`; participantes de cena (jogador, criatura) se registram ao entrar na árvore e saem ao sair. Uma partida nova troca só os serviços de domínio.
 - O `SaveStore` monta um documento `{format_version, game_version, saved_at, modules: {...}}`, grava em `user://saves/<slot>/save.json` de forma atômica e mantém três backups.
 - Carregar: lê o arquivo → valida a estrutura → aplica migrações em ordem → cada participante valida a sua parte → só então todos aplicam. Qualquer falha cancela aquele arquivo inteiro, e a `GameSession` tenta os backups do mais recente ao mais antigo; se usar um, avisa (`EventBus.game_loaded` com `from_backup`). Um save de versão mais nova que o jogo nunca é trocado por um backup.
-- **Formato 2 (F2):** módulos `clock` (com `processed_seconds`), `base`, `player` (com `region_id`), `companion`, `character`, `inventory`, `equipment`, `world_items` e `region`. `GameSession.save_game` entrega todo o tempo pendente antes de salvar (R9).
+- **Formato 2 (F2):** módulos `clock` (com `processed_seconds`), `base`, `player` (com `region_id`), `companion`, `character`, `inventory`, `equipment`, `world_items` e `region`. `GameSession.save_game` entrega todo o tempo pendente antes de salvar (R9). Na F2, as construções com armazenamento ganharam o campo opcional `storage` dentro de `base`, sem mudar o número do formato: saves anteriores não têm baús e continuam carregando.
+- **Retirar construções:** passa por `GameSession.remove_building`, que joga no chão o conteúdo de um baú antes de tirá-lo (INV-009) e desfaz tudo se o chão recusar.
 - Migrações ficam em `src/core/save/migrations/save_migrations.gd`, uma função por versão, determinísticas e sem cena; cada versão de formato tem um save de exemplo em `tests/fixtures/saves/format_vN/`. A migração 1 → 2 preserva o que existia e dá aos módulos novos o começo de uma partida nova (`NewGameState`, o mesmo da partida nova), com IDs derivados do conteúdo.
 - Nunca se salva referência a nó, `NodePath`, `Resource` ou `Object`.
 
@@ -237,8 +240,8 @@ herologia/
 ├── .gitignore  .gitattributes  .editorconfig  ✅
 ├── docs/                  ✅ Documentação técnica e ADRs (ignorada pelo Godot)
 ├── addons/gut/            ✅ GUT 9.7.1
-├── assets/prototype/      ✅ Arte PROVISÓRIA gerada por tools/art (personagem e criatura, ainda não substituídos)
-├── assets/generated/      ✅ Arte procedural gerada por tools/art (ADR 0014): blocos do terreno, vegetação, construções, recursos, monte no chão, ícones de itens
+├── assets/prototype/      ✅ Arte PROVISÓRIA gerada por tools/art (só o poste de luz da F1)
+├── assets/generated/      ✅ Arte procedural gerada por tools/art (ADR 0014): blocos do terreno, vegetação, construções, recursos, monte no chão, ícones de itens, personagem e criatura
 ├── data/                  ✅ Definições .tres
 │   ├── buildings/         ✅ caixote, cabana, mureta (protótipo)
 │   ├── config/            ✅ relógio, velocidades, personagem, inventário, partida nova

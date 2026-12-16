@@ -119,6 +119,22 @@ func test_extra_scene_saveable_is_included() -> void:
 	assert_eq(marker.value, 7)
 
 
+# REGRA: INV-009
+# Tirar um baú com itens não perde nada: o conteúdo cai num monte na célula dele.
+func test_removing_a_chest_drops_its_contents_on_the_ground() -> void:
+	var chest: BuildingInstance = session.base.place(&"building.chest", Vector2i(4, 4), 0).instance
+	chest.storage.add(ItemStack.new(&"item.wood", 12))
+	chest.storage.add(ItemStack.create(session.registry.get_definition(&"item.stone_pickaxe") as ItemDefinition, 1)[0])
+	assert_true(session.remove_building(chest.id))
+	assert_null(session.base.get_building(chest.id))
+	var pile_id: String = session.world_items.find_pile_at(session.region.region.id, Vector2i(4, 4))
+	assert_false(pile_id.is_empty())
+	var total := 0
+	for stack: ItemStack in session.world_items.get_stacks(pile_id):
+		total += stack.count
+	assert_eq(total, 13)
+
+
 class SaveableMarker:
 	extends RefCounted
 	var value: int = 0

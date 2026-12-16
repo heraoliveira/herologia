@@ -27,9 +27,12 @@ Ferramentas de arte e apoio previstas: Aseprite, Krita, Blender, Audacity, Git e
 |---|---|---|
 | Mover / correr | WASD ou setas / Shift | Analógico esquerdo / L3 |
 | Mirar | Mouse | Analógico direito |
-| Coletar ou recolher o que está ao lado | E | A |
+| Coletar, recolher o monte ou abrir o baú que está ao lado | E | A |
 | Abrir e fechar o inventário | I | Y |
-| No inventário: mover / pegar e soltar / largar no chão / cancelar | Setas / Enter / G / Esc | Direcional / A / X / B |
+| No inventário: mover / pegar e soltar / usar / largar no chão / cancelar | Setas / Enter / U / G / Esc | Direcional / A / X / Select / B |
+| No inventário: trocar entre itens e ficha do personagem | Q / E | LB / RB |
+| Na ficha: investir um ponto no atributo focado | Enter | A |
+| Ganhar pontos de atributo (desenvolvimento) | P | — |
 | Mandar a criatura até o ponto mirado | C ou botão do meio | X |
 | Entrar e sair do modo de construção | B | R3 |
 | Posicionar / girar / trocar estrutura / sair | Clique / R / Q / botão direito | A / RB / LB / B |

@@ -4,15 +4,15 @@ Os testes fazem parte da arquitetura: cada módulo nasce com os testes das regra
 
 ## 1. Estado atual
 
-| Item | Situação em 02/12/2026 (preparação da F2) |
+| Item | Situação em 15/12/2026 (F2) |
 |---|---|
 | Framework | GUT 9.7.1 em `addons/gut/`, Godot 4.7.2 |
-| Suíte automatizada | 22 arquivos, **154 testes, todos passando** (executados em modo headless no Godot 4.7.2 para Linux, a mesma versão do Windows). A F1 terminou com 84 |
-| Cobertura por regra | GER-002, GER-003, GER-005 a GER-007, VIS-001, VIS-003, MOV-001, CMB-002, CMB-008, COL-001 a COL-007, INV-001 a INV-005, INV-007, PRG-007 a PRG-011, CON-001 a CON-004, MUN-009, PER-001 a PER-005, TMP-001, TMP-002, TMP-005, TRB-004 (navegação), ACE-001, ACE-002, ACE-008 |
-| Integração | IsoMath × TileMapLayer; malha de navegação com rota pela rampa; save e load da sessão inteira; migração do formato 1 para o 2 com os saves de exemplo; região do protótipo em dados contra a da F1 (somas de verificação); coleta com inventário, chão e relógio; contextos de entrada e interface do inventário com entrada simulada de gamepad; validação de todo o conteúdo de `data/` e de dados inválidos de propósito |
-| Ferramenta de captura | 13 cenários com capturas e conferência de save, load, construção e navegação, rodada no Linux (renderização por software) e no Windows (RTX 3060 Ti, Forward+ e Compatibility), com o mesmo resultado |
+| Suíte automatizada | 24 arquivos, **170 testes, todos passando** (executados em modo headless no Godot 4.7.2 para Linux, a mesma versão do Windows). A F1 terminou com 84 e a preparação da F2 com 154 |
+| Cobertura por regra | GER-002, GER-003, GER-005 a GER-007, VIS-001, VIS-003, MOV-001, CMB-002, CMB-008, COL-001 a COL-007, INV-001 a INV-005, INV-007 a INV-009, PRG-007 a PRG-011, CON-001 a CON-004, MUN-009, PER-001 a PER-005, TMP-001, TMP-002, TMP-005, TRB-004 (navegação), ACE-001, ACE-002, ACE-008 |
+| Integração | IsoMath × TileMapLayer; malha de navegação com rota pela rampa; save e load da sessão inteira; migração do formato 1 para o 2 com os saves de exemplo; região do protótipo em dados contra a da F1 (somas de verificação); coleta com inventário, chão e relógio; contextos de entrada e interface do inventário (uso, baú, ficha e investimento de pontos) com entrada simulada de gamepad; retirada de baú com itens que joga o conteúdo no chão; validação de todo o conteúdo de `data/` e de dados inválidos de propósito |
+| Ferramenta de captura | 19 cenários (a F2 acrescentou arbustos de frutinhas e hortelã, baú, inventário com baú e ficha do personagem) com capturas e conferência de save, load, construção, navegação e baú. Os 13 da F1 foram rodados no Linux (renderização por software) e no Windows (RTX 3060 Ti, Forward+ e Compatibility), com o mesmo resultado; os da F2, no Linux |
 | Medição de renderizadores | Feita na máquina de desenvolvimento (ADR 0011). Hardware mais fraco: adiado para o estágio E, por decisão da direção |
-| Manual | `tests/manual/visual_2_5d.md`: aprovado pela direção em 02/12/2026 para o estado atual. O teste físico com gamepad não foi realizado, por decisão da direção: não conta como aprovado nem como falha e não bloqueia a F2 |
+| Manual | `tests/manual/visual_2_5d.md`: aprovado pela direção em 02/12/2026 para o estado atual. O teste físico com gamepad não foi realizado, por decisão da direção: não conta como aprovado nem como falha e não bloqueia a F2. `tests/manual/f2_gameplay.md`: roteiro da sessão manual da F2, a ser feita pela direção |
 
 ## 2. Ferramentas
 

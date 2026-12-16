@@ -53,7 +53,8 @@ func _ready() -> void:
 	companion.position = IsoMath.cell_to_screen(region.companion_start)
 	build_controller.world = self
 	hud.world = self
-	inventory_panel = InventoryPanel.create(GameSession.inventory, GameSession.equipment, _drop_from_inventory)
+	inventory_panel = InventoryPanel.create(GameSession.inventory, GameSession.equipment, GameSession.character, _drop_from_inventory, _use_from_inventory)
+	inventory_panel.message.connect(hud.show_message)
 	hud.add_child(inventory_panel)
 	InputRouter.action_pressed.connect(_on_action)
 	_rebuild_navigation()
@@ -91,12 +92,21 @@ func _on_action(action: StringName) -> void:
 			GameSession.load_game()
 		&"debug_time_skip":
 			hud.open_time_skip()
+		&"debug_grant_points":
+			# Ferramenta de desenvolvimento: os pontos de verdade vêm dos níveis (PRG-011, F8).
+			GameSession.character.grant_points(GameSession.character.settings.points_per_level)
+			hud.show_message(tr("debug.points_granted") % GameSession.character.unspent_points)
 
 
-## Coleta ou recolhe o que estiver ao alcance: monte no chão primeiro, depois recurso (COL-007).
+## O que estiver ao alcance, nesta ordem: monte no chão, baú, recurso (COL-007, INV-009).
 func _interact() -> void:
-	var target := Interaction.find_target(region, GameSession.region, GameSession.world_items, IsoMath.screen_to_cell(player.position), GameSession.character.settings.interaction_reach_cells)
-	if target.pile_id != "":
+	var cell := IsoMath.screen_to_cell(player.position)
+	var reach := GameSession.character.settings.interaction_reach_cells
+	var target := Interaction.find_target(region, GameSession.region, GameSession.world_items, cell, reach)
+	var chest_id := GameSession.base.find_storage_near(cell, reach)
+	if target.pile_id == "" and chest_id != "":
+		inventory_panel.open(GameSession.base.get_building(chest_id).storage)
+	elif target.pile_id != "":
 		var moved := GameSession.world_items.pick_up(target.pile_id, GameSession.inventory)
 		hud.show_message(tr("pickup.done") % moved if moved > 0 else tr("pickup.error.full"))
 	elif target.placement_id != &"":
@@ -107,6 +117,15 @@ func _interact() -> void:
 ## Larga no chão, na célula do jogador, a pilha de um espaço do inventário (INV-007, COL-005).
 func _drop_from_inventory(index: int) -> bool:
 	return ItemTransfer.drop_from_inventory(GameSession.inventory, index, GameSession.world_items, region.id, IsoMath.screen_to_cell(player.position))
+
+
+## Usa o consumível de um espaço do inventário (INV-008) e devolve a mensagem para o jogador.
+func _use_from_inventory(index: int) -> String:
+	var stack := GameSession.inventory.get_slot(index)
+	var item_name := tr(GameSession.inventory.get_definition(stack.item_id).name_key) if stack != null else ""
+	var status := ItemUse.use(GameSession.inventory, index, GameSession.character)
+	var key: String = ItemUse.MESSAGE_KEYS[status]
+	return tr(key) % item_name if status == ItemUse.Status.USED else tr(key)
 
 
 func _process(_delta: float) -> void:

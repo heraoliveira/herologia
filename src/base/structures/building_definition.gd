@@ -10,6 +10,8 @@ extends GameDefinition
 @export var art_name: String = ""
 ## Se a estrutura bloqueia luz (LightOccluder2D).
 @export var occludes_light: bool = true
+## Espaços de armazenamento (baú, INV-009). Zero: a estrutura não guarda itens.
+@export_range(0, 200, 1) var storage_slots: int = 0
 
 
 func get_category() -> String:

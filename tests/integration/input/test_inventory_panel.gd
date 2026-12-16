@@ -5,8 +5,10 @@ extends GutTest
 var registry: DefinitionRegistry
 var inventory: Inventory
 var equipment: Equipment
+var character: CharacterStats
 var panel: InventoryPanel
 var dropped: Array[int] = []
+var messages: Array[String] = []
 
 
 func before_each() -> void:
@@ -17,10 +19,14 @@ func before_each() -> void:
 	equipment = Equipment.new(registry)
 	inventory.add(ItemStack.new(&"item.stone", 5))
 	inventory.add(ItemStack.create(registry.get_definition(&"item.leather_cap") as ItemDefinition, 1)[0])
+	character = CharacterStats.new(registry.get_definition(&"config.character") as CharacterSettings)
 	dropped.clear()
-	panel = InventoryPanel.create(inventory, equipment, func(index: int) -> bool:
+	messages.clear()
+	panel = InventoryPanel.create(inventory, equipment, character, func(index: int) -> bool:
 		dropped.append(index)
-		return ItemTransfer.drop_from_inventory(inventory, index, WorldItems.new(registry, inventory.settings), &"region.prototype", Vector2i.ZERO))
+		return ItemTransfer.drop_from_inventory(inventory, index, WorldItems.new(registry, inventory.settings), &"region.prototype", Vector2i.ZERO),
+		func(index: int) -> String: return ItemUse.MESSAGE_KEYS[ItemUse.use(inventory, index, character)])
+	panel.message.connect(func(text: String) -> void: messages.append(text))
 	add_child_autofree(panel)
 
 
@@ -107,7 +113,7 @@ func test_equip_and_unequip_from_the_panel() -> void:
 # REGRA: INV-007
 func test_drop_action_and_toggle_close_through_the_router() -> void:
 	panel.open()
-	InputRouter.route(_joy(JOY_BUTTON_X))
+	InputRouter.route(_joy(JOY_BUTTON_BACK))
 	assert_eq(dropped, [0] as Array[int])
 	assert_null(inventory.get_slot(0))
 	InputRouter.route(_joy(JOY_BUTTON_Y))
@@ -123,6 +129,61 @@ func test_category_tab_disables_items_of_other_kinds() -> void:
 	assert_true(panel.slot_buttons[0].disabled, "pedra não é equipamento")
 	assert_false(panel.slot_buttons[1].disabled)
 	assert_eq(panel.slot_buttons[0].focus_mode, Control.FOCUS_NONE)
+
+
+# REGRA: INV-008
+func test_use_action_consumes_through_the_domain() -> void:
+	inventory.add(ItemStack.new(&"item.berry", 2))
+	character.spend(CharacterStats.Pool.LIFE, 40.0)
+	panel.open()
+	panel.slot_buttons[2].grab_focus()
+	InputRouter.route(_joy(JOY_BUTTON_X))
+	assert_eq(inventory.count_of(&"item.berry"), 1)
+	assert_eq(messages, ["use.done"] as Array[String])
+	panel.slot_buttons[0].grab_focus()
+	InputRouter.route(_joy(JOY_BUTTON_X))
+	assert_eq(messages.back(), "use.error.not_consumable")
+
+
+# REGRA: INV-009
+func test_chest_grid_trades_items_with_the_bag() -> void:
+	var chest := Inventory.new(registry, inventory.settings, 18)
+	chest.add(ItemStack.new(&"item.wood", 10))
+	panel.open(chest)
+	assert_true(panel.container_buttons[0].visible)
+	assert_false(panel.container_buttons[18].visible if panel.container_buttons.size() > 18 else false)
+	panel.slot_buttons[panel.slot_buttons.size() - 1].grab_focus()
+	_press(JOY_BUTTON_DPAD_DOWN)
+	assert_eq(_focused(), panel.container_buttons[InventoryPanel.COLUMNS - 1], "da última linha desce para o baú")
+	panel.slot_buttons[0].grab_focus()
+	_press(JOY_BUTTON_A)
+	panel.container_buttons[1].grab_focus()
+	_press(JOY_BUTTON_A)
+	assert_eq(chest.get_slot(1).item_id, &"item.stone", "mochila → baú")
+	assert_null(inventory.get_slot(0))
+	panel.container_buttons[0].grab_focus()
+	_press(JOY_BUTTON_A)
+	panel.slot_buttons[0].grab_focus()
+	_press(JOY_BUTTON_A)
+	assert_eq(inventory.get_slot(0).item_id, &"item.wood", "baú → mochila")
+	panel.close()
+	assert_null(panel.container, "fechar solta o baú")
+
+
+# REGRA: PRG-011
+func test_character_page_invests_points_only_when_available() -> void:
+	panel.open()
+	InputRouter.route(_joy(JOY_BUTTON_RIGHT_SHOULDER))
+	assert_eq(panel.page, InventoryPanel.Page.CHARACTER)
+	assert_true(panel.invest_buttons[0].disabled, "sem pontos")
+	character.grant_points(2)
+	assert_false(panel.invest_buttons[0].disabled)
+	panel.invest_buttons[2].grab_focus()
+	_press(JOY_BUTTON_A)
+	assert_eq(character.get_invested(&"vitality"), character.settings.attribute_base + 1)
+	assert_eq(character.unspent_points, 1)
+	InputRouter.route(_joy(JOY_BUTTON_LEFT_SHOULDER))
+	assert_eq(panel.page, InventoryPanel.Page.ITEMS)
 
 
 func _joy(button: JoyButton) -> InputEventJoypadButton:

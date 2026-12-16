@@ -26,6 +26,8 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 **Preparação da F2 (02/12/2026):** a direção decidiu que o excedente da coleta cai no chão (COL-001, COL-004 a COL-006) e autorizou o projeto a especificar os atributos (PRG-007 a PRG-011, CMB-008). Entraram também GER-007 (validação em duas etapas), TMP-005 (nenhum intervalo perdido), COL-007 (alcance) e ACE-008 (contextos de entrada). INV-006 continua valendo e passou para a F3. As decisões de design tomadas pelo projeto estão marcadas como **Definido (especificação do projeto, autorizada pela direção)**; os números são provisórios e ficam em `data/config/character.tres`.
 
+**F2 (15/12/2026):** consumíveis (INV-008) e baús (INV-009) entraram como propostas do projeto (P-35 e P-36), aguardando a aprovação da direção. Os atalhos do inventário mudaram para caber "usar" e as páginas (ver ACE-008).
+
 ## Prefixos
 
 | Prefixo | Domínio | Prefixo | Domínio |
@@ -244,6 +246,22 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### INV-007 · Transferência para armazenamento
 **Estado:** Definido · **Origem:** §2.4
 - **Regra:** itens passam entre inventário, baús e depósitos seguindo INV-001 e INV-003 em ambos os lados.
+- **Implementação (F2):** na interface do baú, pegar e soltar entre a mochila e o baú soma pilhas iguais, troca pilhas diferentes ou move para um espaço vazio; nada é perdido nem duplicado.
+
+### INV-008 · Consumíveis
+**Estado:** Proposto (P-35, F2); valores provisórios em dados
+- **Regra:** usar um consumível aplica os efeitos definidos nele e gasta uma unidade. Os efeitos possíveis são restaurar Vida, Vigor ou Energia (sem passar do máximo, PRG-009) e aplicar modificadores por um tempo (PRG-010). Um efeito com tempo, usado de novo, é renovado, e não somado.
+- **Recusa:** usar um item que não é consumível, um espaço vazio, ou um consumível que não teria efeito nenhum (todos os recursos que ele restaura já estão cheios e ele não dá efeito com tempo) é recusado sem gastar o item, com mensagem ao jogador.
+- **Validação dos dados:** só consumíveis restauram ou dão efeitos; um consumível tem pelo menos um efeito; modificadores com tempo exigem uma duração, e vice-versa.
+- **Protótipo:** frutinhas restauram Vida; folhas de hortelã restauram Vigor e aceleram a regeneração de Vigor por um tempo. As duas vêm de arbustos novos da região de protótipo.
+
+### INV-009 · Baús
+**Estado:** Proposto (P-36, F2)
+- **Regra:** uma estrutura pode ter armazenamento próprio (número de espaços na definição). O baú é a primeira: é posto pelo modo de construção, guarda itens seguindo INV-001 a INV-003 e é salvo com a base (PER-001).
+- **Interação:** o botão de interagir, perto de algo, escolhe nesta ordem: monte no chão (COL-006), baú (abre o inventário com a grade do baú), recurso (COL-001). Entre baús igualmente perto, vale o de identificador menor, para a escolha ser estável.
+- **Retirada:** desfazer um baú com itens joga todo o conteúdo num monte no chão, na célula do baú (COL-005); nada é perdido. Se o chão recusar, o baú fica onde está, intacto.
+- **Protótipo:** o baú não custa materiais até a F3 trazer o custo das construções (CON-006).
+- **Save:** o armazenamento é um campo opcional da construção no formato 2 (PER-004): saves anteriores continuam carregando; um armazenamento que não bate com a definição é recusado sem mudar o estado (GER-005).
 
 ---
 
@@ -638,4 +656,5 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### ACE-008 · Contextos de entrada
 **Estado:** Definido (ADR 0017, 02/12/2026)
 - **Regra:** a entrada é dividida em contextos (mundo, construção, interface modal). Só as ações do contexto ativo chegam ao jogo; o mesmo botão pode ter papéis diferentes em contextos diferentes, nunca dois papéis no mesmo contexto. Com uma interface modal aberta, nenhum comando chega ao mundo. Fechar um contexto devolve o anterior. Interfaces navegam por foco, com A para confirmar e B para cancelar no gamepad.
+- **Inventário (F2):** no contexto modal do inventário, usar é U / X, largar no chão é G / Select e trocar de página (itens e ficha do personagem) é Q e E / LB e RB. A ficha mostra os pontos a investir e um botão por atributo, desativado sem pontos ou com o atributo no máximo (PRG-011).
 - **Validação:** `tests/integration/input/`.

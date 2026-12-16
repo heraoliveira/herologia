@@ -133,7 +133,7 @@ func _try_place() -> void:
 	if not _valid:
 		return
 	if remove_mode:
-		GameSession.base.remove(_remove_target)
+		GameSession.remove_building(_remove_target)
 	else:
 		GameSession.base.place(get_selected_id(), cursor_cell, rotation_index)
 

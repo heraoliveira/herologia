@@ -151,6 +151,30 @@ placement_id = &"branches_c"
 resource_id = &"resource.branch_pile"
 cell = Vector2i(15, 22)
 
+[sub_resource type="Resource" id="res_6"]
+script = ExtResource("5")
+placement_id = &"berries_a"
+resource_id = &"resource.berry_bush"
+cell = Vector2i(3, 7)
+
+[sub_resource type="Resource" id="res_7"]
+script = ExtResource("5")
+placement_id = &"berries_b"
+resource_id = &"resource.berry_bush"
+cell = Vector2i(14, 14)
+
+[sub_resource type="Resource" id="res_8"]
+script = ExtResource("5")
+placement_id = &"herbs_a"
+resource_id = &"resource.herb_patch"
+cell = Vector2i(19, 9)
+
+[sub_resource type="Resource" id="res_9"]
+script = ExtResource("5")
+placement_id = &"herbs_b"
+resource_id = &"resource.herb_patch"
+cell = Vector2i(9, 14)
+
 [sub_resource type="Resource" id="bld_0"]
 script = ExtResource("6")
 building_id = &"building.small_hut"
@@ -179,7 +203,7 @@ flower_chance = 0.12
 areas = Array[ExtResource("2")]([SubResource("area_plateau"), SubResource("area_dirt"), SubResource("area_stone")])
 ramps = Array[ExtResource("3")]([SubResource("ramp_0")])
 props = Array[ExtResource("4")]([SubResource("prop_0"), SubResource("prop_1"), SubResource("prop_2"), SubResource("prop_3"), SubResource("prop_4"), SubResource("prop_5"), SubResource("prop_6"), SubResource("prop_7"), SubResource("prop_8"), SubResource("prop_9"), SubResource("prop_10"), SubResource("prop_11"), SubResource("prop_12"), SubResource("prop_13")])
-resources = Array[ExtResource("5")]([SubResource("res_0"), SubResource("res_1"), SubResource("res_2"), SubResource("res_3"), SubResource("res_4"), SubResource("res_5")])
+resources = Array[ExtResource("5")]([SubResource("res_0"), SubResource("res_1"), SubResource("res_2"), SubResource("res_3"), SubResource("res_4"), SubResource("res_5"), SubResource("res_6"), SubResource("res_7"), SubResource("res_8"), SubResource("res_9")])
 buildings = Array[ExtResource("6")]([SubResource("bld_0"), SubResource("bld_1"), SubResource("bld_2")])
 bush_count = 26
 player_start = Vector2i(10, 12)

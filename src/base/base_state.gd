@@ -1,6 +1,7 @@
 class_name BaseState
 extends RefCounted
-## Estado da base: grade de construção e estruturas posicionadas (CON-001 a CON-004).
+## Estado da base: grade de construção, estruturas posicionadas (CON-001 a CON-004) e o
+## armazenamento das que guardam itens (baú, INV-009).
 ##
 ## A apresentação escuta os sinais para criar e remover as vistas; nunca decide regras.
 
@@ -11,6 +12,7 @@ signal buildings_reset()
 
 const SAVE_KEY := "base"
 const SAVE_VERSION := 1
+const INVENTORY_SETTINGS_ID := &"config.inventory"
 
 var grid := BuildGrid.new()
 var _registry: DefinitionRegistry
@@ -50,19 +52,56 @@ func place(definition_id: StringName, origin: Vector2i, rotation: int) -> Placem
 	var instance := BuildingInstance.new(InstanceId.generate(), definition_id, origin, rotation)
 	result.error = grid.occupy(cells, instance.id)
 	if result.error == BuildGrid.PlacementError.NONE:
+		instance.storage = _new_storage(get_definition(definition_id))
 		_buildings[instance.id] = instance
 		result.instance = instance
 		building_added.emit(instance)
 	return result
 
 
+## Tira uma estrutura. Recusa (sem mudar nada) se ela ainda guarda itens: quem remove esvazia o
+## armazenamento antes, para nada se perder (INV-009, MUN-007).
 func remove(instance_id: String) -> bool:
 	if not _buildings.has(instance_id):
+		return false
+	var storage := _buildings[instance_id].storage
+	if storage != null and storage.free_slot_count() < storage.get_capacity():
 		return false
 	grid.release(instance_id)
 	_buildings.erase(instance_id)
 	building_removed.emit(instance_id)
 	return true
+
+
+## Tira todos os itens do armazenamento de uma estrutura e devolve as pilhas (vazio se não houver).
+func take_all_stored(instance_id: String) -> Array[ItemStack]:
+	var stacks: Array[ItemStack] = []
+	var instance := get_building(instance_id)
+	if instance == null or instance.storage == null:
+		return stacks
+	for index: int in instance.storage.get_capacity():
+		var stack := instance.storage.get_slot(index)
+		if stack != null:
+			stacks.append(instance.storage.take(index, stack.count))
+	return stacks
+
+
+## A estrutura com armazenamento mais próxima ao alcance de `cell` (distância de Chebyshev até
+## qualquer célula dela), ou "". Empate: menor identificador (INV-009).
+func find_storage_near(cell: Vector2i, reach: int) -> String:
+	var best := ""
+	var best_distance := reach + 1
+	var ids: Array[String] = _buildings.keys()
+	ids.sort()
+	for instance_id: String in ids:
+		if _buildings[instance_id].storage == null:
+			continue
+		for occupied: Vector2i in grid.get_occupied_cells(instance_id):
+			var distance := maxi(absi(occupied.x - cell.x), absi(occupied.y - cell.y))
+			if distance < best_distance:
+				best = instance_id
+				best_distance = distance
+	return best
 
 
 func get_building(instance_id: String) -> BuildingInstance:
@@ -100,7 +139,27 @@ func validate_save_data(data: Dictionary) -> Error:
 		var cells := BuildGrid.footprint_cells(instance.origin, get_definition(instance.definition_id).footprint, instance.rotation)
 		if trial.occupy(cells, instance.id) != BuildGrid.PlacementError.NONE:
 			return ERR_INVALID_DATA
+		if _validate_storage(get_definition(instance.definition_id), entry as Dictionary) != OK:
+			return ERR_INVALID_DATA
 	return OK
+
+
+## Estrutura com armazenamento precisa trazer o conteúdo válido; as outras, nenhum.
+func _validate_storage(definition: BuildingDefinition, entry: Dictionary) -> Error:
+	var storage := _new_storage(definition)
+	if storage == null:
+		return OK if not entry.has("storage") else ERR_INVALID_DATA
+	if not entry.get("storage") is Dictionary:
+		return ERR_INVALID_DATA
+	return storage.validate_save_data(entry["storage"] as Dictionary)
+
+
+func _new_storage(definition: BuildingDefinition) -> Inventory:
+	if definition == null or definition.storage_slots <= 0:
+		return null
+	var settings := _registry.get_definition(INVENTORY_SETTINGS_ID) as InventorySettings
+	assert(settings != null, "BaseState: '%s' ausente para criar armazenamento" % INVENTORY_SETTINGS_ID)
+	return Inventory.new(_registry, settings, definition.storage_slots)
 
 
 func load_save_data(data: Dictionary) -> Error:
@@ -112,6 +171,10 @@ func load_save_data(data: Dictionary) -> Error:
 	for entry: Variant in data["buildings"]:
 		var instance := BuildingInstance.from_save_data(entry as Dictionary)
 		grid.occupy(preview_cells(instance.definition_id, instance.origin, instance.rotation), instance.id)
+		instance.storage = _new_storage(get_definition(instance.definition_id))
+		if instance.storage != null:
+			var loaded := instance.storage.load_save_data((entry as Dictionary)["storage"])
+			assert(loaded == OK, "armazenamento validado não carregou")
 		_buildings[instance.id] = instance
 	buildings_reset.emit()
 	return OK

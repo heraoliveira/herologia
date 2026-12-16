@@ -76,6 +76,21 @@ func end_game() -> void:
 	gathering = null
 
 
+## Tira uma estrutura do mundo. O que ela guardava cai no chão, na célula de origem, num monte
+## (INV-009, COL-005); se o chão recusar, nada muda. Devolve se a estrutura saiu.
+func remove_building(instance_id: String) -> bool:
+	var instance := base.get_building(instance_id)
+	if instance == null:
+		return false
+	var storage_before := instance.storage.to_save_data() if instance.storage != null else {}
+	var stored := base.take_all_stored(instance_id)
+	if not stored.is_empty() and world_items.drop(region.region.id, instance.origin, stored).is_empty():
+		var restored := instance.storage.load_save_data(storage_before)
+		push_error("GameSession: o chão recusou o conteúdo de %s; nada mudou (%s)" % [instance_id, error_string(restored)])
+		return false
+	return base.remove(instance_id)
+
+
 func get_region_definition() -> RegionDefinition:
 	return region.region if region != null else null
 

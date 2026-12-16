@@ -158,6 +158,32 @@ func move(from_index: int, to_index: int) -> bool:
 	return true
 
 
+## Move o conteúdo de um espaço para um espaço de outro inventário (ex.: o baú), com as mesmas
+## regras de `move`: soma se for o mesmo item sem estado (até o limite), senão troca os dois de
+## lugar. Os dois inventários usam as mesmas definições e limites (INV-001, INV-007).
+func move_to(from_index: int, other: Inventory, to_index: int) -> bool:
+	if other == self:
+		return move(from_index, to_index)
+	var source := get_slot(from_index)
+	if source == null or to_index < 0 or to_index >= other.get_capacity():
+		return false
+	var target := other.get_slot(to_index)
+	if target != null and target.can_merge_with(source):
+		var moved := mini(other.stack_limit_of(source.item_id) - target.count, source.count)
+		if moved <= 0:
+			return false
+		target.count += moved
+		source.count -= moved
+		if source.count == 0:
+			_slots[from_index] = null
+	else:
+		other._slots[to_index] = source
+		_slots[from_index] = target
+	changed.emit()
+	other.changed.emit()
+	return true
+
+
 ## Transfere um espaço inteiro para outro inventário, seguindo INV-001 e INV-003 nos dois lados
 ## (INV-007). O que não couber fica onde estava. Devolve quantas unidades passaram.
 func transfer_to(index: int, other: Inventory) -> int:

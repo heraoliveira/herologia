@@ -13,7 +13,7 @@ const DEVICE_SPECIFIC: Array[StringName] = [&"aim_left", &"aim_right", &"aim_up"
 
 ## Ações de desenvolvimento, fora da regra ACE-001. Não existem em builds de distribuição.
 ## O carregar fica no F4: no editor, o F9 também pausa o jogo incorporado (barra Game).
-const DEBUG_ACTIONS: Array[StringName] = [&"debug_quick_save", &"debug_quick_load", &"debug_time_skip"]
+const DEBUG_ACTIONS: Array[StringName] = [&"debug_quick_save", &"debug_quick_load", &"debug_time_skip", &"debug_grant_points"]
 
 
 ## Contextos de entrada (ACE-008, ADR 0017). Só as ações do contexto ativo chegam ao jogo;
@@ -25,11 +25,11 @@ const MOVEMENT: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"
 const WORLD_ACTIONS: Array[StringName] = [
 	&"dodge", &"interact", &"attack_primary", &"ability_primary", &"ability_1", &"ability_2", &"ability_3",
 	&"ability_4", &"inventory_toggle", &"map_toggle", &"pause_menu", &"build_toggle", &"creature_command",
-	&"debug_quick_save", &"debug_quick_load", &"debug_time_skip",
+	&"debug_quick_save", &"debug_quick_load", &"debug_time_skip", &"debug_grant_points",
 ]
 const BUILD_ACTIONS: Array[StringName] = [&"build_toggle", &"build_rotate", &"build_next", &"build_confirm", &"build_cancel", &"build_remove_mode"]
 ## Interfaces modais: a navegação (ui_*) é do foco da interface; o contexto só fecha e larga itens.
-const MODAL_ACTIONS: Array[StringName] = [&"inventory_toggle", &"inventory_drop", &"ui_cancel"]
+const MODAL_ACTIONS: Array[StringName] = [&"inventory_toggle", &"inventory_drop", &"inventory_use", &"inventory_page_prev", &"inventory_page_next", &"ui_cancel"]
 
 
 ## Ações que valem em cada contexto, em ordem (movimento e mira valem no mundo e na construção).
@@ -78,7 +78,10 @@ static func build_defaults() -> Dictionary[StringName, Array]:
 		&"build_confirm": [_mouse(MOUSE_BUTTON_LEFT), _button(JOY_BUTTON_A)],
 		&"build_cancel": [_mouse(MOUSE_BUTTON_RIGHT), _button(JOY_BUTTON_B)],
 		&"build_remove_mode": [_key(KEY_X), _button(JOY_BUTTON_Y)],
-		&"inventory_drop": [_key(KEY_G), _button(JOY_BUTTON_X)],
+		&"inventory_drop": [_key(KEY_G), _button(JOY_BUTTON_BACK)],
+		&"inventory_use": [_key(KEY_U), _button(JOY_BUTTON_X)],
+		&"inventory_page_prev": [_key(KEY_Q), _button(JOY_BUTTON_LEFT_SHOULDER)],
+		&"inventory_page_next": [_key(KEY_E), _button(JOY_BUTTON_RIGHT_SHOULDER)],
 		&"creature_command": [_key(KEY_C), _mouse(MOUSE_BUTTON_MIDDLE), _button(JOY_BUTTON_X)],
 		&"aim_left": [_axis(JOY_AXIS_RIGHT_X, -1.0)],
 		&"aim_right": [_axis(JOY_AXIS_RIGHT_X, 1.0)],
@@ -87,6 +90,7 @@ static func build_defaults() -> Dictionary[StringName, Array]:
 		&"debug_quick_save": [_key(KEY_F5)],
 		&"debug_quick_load": [_key(KEY_F4)],
 		&"debug_time_skip": [_key(KEY_T)],
+		&"debug_grant_points": [_key(KEY_P)],
 	}
 
 
