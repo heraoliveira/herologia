@@ -175,14 +175,49 @@ func apply_save_data(modules: Dictionary) -> Error:
 		var error: Error = _saveables[key].call("validate_save_data", modules[key])
 		if error != OK:
 			return error
+	if not _instance_ids_are_unique(modules):
+		return ERR_INVALID_DATA
 	for key: String in _saveables:
 		var error: Error = _saveables[key].call("load_save_data", modules[key])
 		if error != OK:
 			push_error("GameSession: '%s' falhou depois de validado" % key)
 			return error
+	_drop_load_overflow(modules)
 	if gathering != null:
 		gathering.reset_cooldown()
 	return OK
+
+
+## Um ID de instância de item é único no jogo inteiro (GER-003): o mesmo item não pode estar no
+## inventário e num baú, no equipamento ou no chão ao mesmo tempo.
+func _instance_ids_are_unique(modules: Dictionary) -> bool:
+	var ids: Array[String] = []
+	ids.append_array(Inventory.instance_ids_in(modules.get(Inventory.SAVE_KEY, {})))
+	ids.append_array(Equipment.instance_ids_in(modules.get(Equipment.SAVE_KEY, {})))
+	ids.append_array(WorldItems.instance_ids_in(modules.get(WorldItems.SAVE_KEY, {})))
+	ids.append_array(BaseState.instance_ids_in(modules.get(BaseState.SAVE_KEY, {})))
+	var seen: Dictionary[String, bool] = {}
+	for id: String in ids:
+		if seen.has(id):
+			return false
+		seen[id] = true
+	return true
+
+
+## O que não coube depois de os dados mudarem (PER-006) vai para o chão: o do inventário na
+## célula do jogador salvo, o dos baús na célula deles (COL-004). Nada se perde.
+func _drop_load_overflow(modules: Dictionary) -> void:
+	var player_cell := region.region.player_start
+	var player: Variant = modules.get("player", {})
+	if player is Dictionary and SaveCodec.is_vector2((player as Dictionary).get("position")):
+		player_cell = IsoMath.screen_to_cell(SaveCodec.data_to_vector2((player as Dictionary)["position"]))
+	var drops: Array[Dictionary] = [{"cell": player_cell, "stacks": inventory.take_load_overflow()}]
+	drops.append_array(base.take_load_overflow())
+	for drop: Dictionary in drops:
+		var stacks: Array[ItemStack] = []
+		stacks.assign(drop["stacks"])
+		if not stacks.is_empty() and world_items.drop(region.region.id, drop["cell"], stacks).is_empty():
+			push_error("GameSession: o chão recusou itens ajustados no carregamento em %s" % drop["cell"])
 
 
 func save_game(slot: String = QUICK_SLOT) -> Error:

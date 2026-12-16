@@ -20,6 +20,7 @@ var grid := BuildGrid.new()
 var obstruction: Callable
 var _registry: DefinitionRegistry
 var _buildings: Dictionary[String, BuildingInstance] = {}
+var _load_overflow: Array[Dictionary] = []
 
 
 ## Resultado de uma tentativa de posicionamento.
@@ -93,14 +94,18 @@ func remove(instance_id: String) -> bool:
 
 ## Tira todos os itens do armazenamento de uma estrutura e devolve as pilhas (vazio se não houver).
 func take_all_stored(instance_id: String) -> Array[ItemStack]:
-	var stacks: Array[ItemStack] = []
 	var instance := get_building(instance_id)
 	if instance == null or instance.storage == null:
-		return stacks
-	for index: int in instance.storage.get_capacity():
-		var stack := instance.storage.get_slot(index)
+		return []
+	return take_all_from(instance.storage)
+
+
+static func take_all_from(storage: Inventory) -> Array[ItemStack]:
+	var stacks: Array[ItemStack] = []
+	for index: int in storage.get_capacity():
+		var stack := storage.get_slot(index)
 		if stack != null:
-			stacks.append(instance.storage.take(index, stack.count))
+			stacks.append(storage.take(index, stack.count))
 	return stacks
 
 
@@ -157,27 +162,49 @@ func validate_save_data(data: Dictionary) -> Error:
 		var cells := BuildGrid.footprint_cells(instance.origin, get_definition(instance.definition_id).footprint, instance.rotation)
 		if trial.occupy(cells, instance.id) != BuildGrid.PlacementError.NONE:
 			return ERR_INVALID_DATA
-		if _validate_storage(get_definition(instance.definition_id), entry as Dictionary) != OK:
+		if _validate_storage(entry as Dictionary) != OK:
 			return ERR_INVALID_DATA
 	return OK
 
 
-## Estrutura com armazenamento precisa trazer o conteúdo válido; as outras, nenhum.
-func _validate_storage(definition: BuildingDefinition, entry: Dictionary) -> Error:
-	var storage := _new_storage(definition)
-	if storage == null:
-		return OK if not entry.has("storage") else ERR_INVALID_DATA
+## Se houver conteúdo salvo, ele precisa ser válido. A falta dele num baú, ou a sobra numa
+## estrutura que deixou de guardar itens, vem de mudança de dados e é ajustada ao carregar
+## (PER-006): o baú começa vazio; o conteúdo sem lugar vai para `take_load_overflow`.
+func _validate_storage(entry: Dictionary) -> Error:
+	if not entry.has("storage"):
+		return OK
 	if not entry.get("storage") is Dictionary:
 		return ERR_INVALID_DATA
-	return storage.validate_save_data(entry["storage"] as Dictionary)
+	var probe := Inventory.new(_registry, _inventory_settings(), 1)
+	return probe.validate_save_data(entry["storage"] as Dictionary)
+
+
+func _inventory_settings() -> InventorySettings:
+	var settings := _registry.get_definition(INVENTORY_SETTINGS_ID) as InventorySettings
+	assert(settings != null, "BaseState: '%s' ausente para criar armazenamento" % INVENTORY_SETTINGS_ID)
+	return settings
+
+
+## IDs de instância guardados nas estruturas (validação entre módulos, GER-003).
+static func instance_ids_in(data: Dictionary) -> Array[String]:
+	var ids: Array[String] = []
+	for entry: Variant in data.get("buildings", []):
+		if entry is Dictionary and (entry as Dictionary).get("storage") is Dictionary:
+			ids.append_array(Inventory.instance_ids_in((entry as Dictionary)["storage"]))
+	return ids
+
+
+## O que o último carregamento não conseguiu guardar: [{cell, stacks}] (e esquece a lista).
+func take_load_overflow() -> Array[Dictionary]:
+	var overflow := _load_overflow.duplicate()
+	_load_overflow.clear()
+	return overflow
 
 
 func _new_storage(definition: BuildingDefinition) -> Inventory:
 	if definition == null or definition.storage_slots <= 0:
 		return null
-	var settings := _registry.get_definition(INVENTORY_SETTINGS_ID) as InventorySettings
-	assert(settings != null, "BaseState: '%s' ausente para criar armazenamento" % INVENTORY_SETTINGS_ID)
-	return Inventory.new(_registry, settings, definition.storage_slots)
+	return Inventory.new(_registry, _inventory_settings(), definition.storage_slots)
 
 
 func load_save_data(data: Dictionary) -> Error:
@@ -186,13 +213,21 @@ func load_save_data(data: Dictionary) -> Error:
 		return error
 	grid.clear_occupants()
 	_buildings.clear()
+	_load_overflow.clear()
 	for entry: Variant in data["buildings"]:
 		var instance := BuildingInstance.from_save_data(entry as Dictionary)
 		grid.occupy(preview_cells(instance.definition_id, instance.origin, instance.rotation), instance.id)
 		instance.storage = _new_storage(get_definition(instance.definition_id))
-		if instance.storage != null:
-			var loaded := instance.storage.load_save_data((entry as Dictionary)["storage"])
+		var saved: Variant = (entry as Dictionary).get("storage")
+		if saved is Dictionary:
+			var holder := instance.storage if instance.storage != null else Inventory.new(_registry, _inventory_settings(), 1)
+			var loaded := holder.load_save_data(saved)
 			assert(loaded == OK, "armazenamento validado não carregou")
+			var leftovers := holder.take_load_overflow()
+			if instance.storage == null:
+				leftovers.append_array(take_all_from(holder))
+			if not leftovers.is_empty():
+				_load_overflow.append({"cell": instance.origin, "stacks": leftovers})
 		_buildings[instance.id] = instance
 	buildings_reset.emit()
 	return OK

@@ -95,12 +95,23 @@ func validate_save_data(data: Dictionary) -> Error:
 	for key: Variant in data["slots"]:
 		var slot := SLOT_KEYS.find(str(key))
 		var entry: Variant = data["slots"][key]
-		if slot < 0 or not ItemStack.is_valid_save_data(entry, _registry, func(_d: ItemDefinition) -> int: return 1):
+		if slot < 0 or not ItemStack.is_valid_save_data(entry, _registry):
 			return ERR_INVALID_DATA
 		var definition := _registry.get_definition(StringName((entry as Dictionary)["item_id"])) as ItemDefinition
 		if not slot in slots_for(definition):
 			return ERR_INVALID_DATA
 	return OK
+
+
+## IDs de instância dos itens equipados (validação entre módulos, GER-003).
+static func instance_ids_in(data: Dictionary) -> Array[String]:
+	var ids: Array[String] = []
+	var slots: Variant = data.get("slots", {})
+	if slots is Dictionary:
+		for entry: Variant in (slots as Dictionary).values():
+			if entry is Dictionary and (entry as Dictionary).get("instance_id") is String:
+				ids.append((entry as Dictionary)["instance_id"])
+	return ids
 
 
 func load_save_data(data: Dictionary) -> Error:
@@ -109,6 +120,8 @@ func load_save_data(data: Dictionary) -> Error:
 		return error
 	_items.clear()
 	for key: Variant in data["slots"]:
-		_items[SLOT_KEYS.find(str(key))] = ItemStack.from_save_data(data["slots"][key] as Dictionary)
+		var entry := data["slots"][key] as Dictionary
+		var definition := _registry.get_definition(StringName(entry["item_id"])) as ItemDefinition
+		_items[SLOT_KEYS.find(str(key))] = ItemStack.normalized(entry, definition, 1)[0]
 	changed.emit()
 	return OK

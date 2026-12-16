@@ -149,9 +149,18 @@ func validate_save_data(data: Dictionary) -> Error:
 		places[place] = true
 		ids[pile["id"]] = true
 		for stack: Variant in pile["stacks"]:
-			if not ItemStack.is_valid_save_data(stack, _registry, _settings.stack_limit):
+			if not ItemStack.is_valid_save_data(stack, _registry):
 				return ERR_INVALID_DATA
 	return OK
+
+
+## IDs de instância dos itens com estado no chão (validação entre módulos, GER-003).
+static func instance_ids_in(data: Dictionary) -> Array[String]:
+	var ids: Array[String] = []
+	for pile: Variant in data.get("piles", []):
+		if pile is Dictionary:
+			ids.append_array(Inventory.instance_ids_in({"slots": (pile as Dictionary).get("stacks", [])}))
+	return ids
 
 
 func load_save_data(data: Dictionary) -> Error:
@@ -164,7 +173,8 @@ func load_save_data(data: Dictionary) -> Error:
 	for pile: Dictionary in data["piles"]:
 		var stacks: Array[ItemStack] = []
 		for stack: Dictionary in pile["stacks"]:
-			stacks.append(ItemStack.from_save_data(stack))
+			var definition := _registry.get_definition(StringName(stack["item_id"])) as ItemDefinition
+			stacks.append_array(ItemStack.normalized(stack, definition, _settings.stack_limit(definition)))
 		_piles[pile["id"]] = {"region_id": StringName(pile["region_id"]), "cell": SaveCodec.data_to_vector2i(pile["cell"]), "stacks": stacks}
 		pile_changed.emit(pile["id"])
 	return OK

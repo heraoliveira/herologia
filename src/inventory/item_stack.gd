@@ -55,24 +55,39 @@ func to_save_data() -> Dictionary:
 	return data
 
 
-## Confere a forma e as regras do item (existência, limite de pilha, durabilidade).
-static func is_valid_save_data(data: Variant, registry: DefinitionRegistry, stack_limit: Callable) -> bool:
+## Confere a forma do item salvo: existe, quantidade positiva, estado coerente com a definição.
+## Limites de balanceamento (tamanho de pilha, durabilidade máxima) não recusam o save: mudam com
+## os dados e são ajustados ao carregar (`normalized`, PER-006).
+static func is_valid_save_data(data: Variant, registry: DefinitionRegistry) -> bool:
 	if not data is Dictionary:
 		return false
 	var entry := data as Dictionary
 	if not entry.get("item_id") is String or not SaveCodec.is_integer(entry.get("count")):
 		return false
 	var definition := registry.get_definition(StringName(entry["item_id"])) as ItemDefinition
-	if definition == null:
-		return false
-	var amount := int(entry["count"])
-	if amount < 1 or amount > int(stack_limit.call(definition)):
+	if definition == null or int(entry["count"]) < 1:
 		return false
 	if definition.has_state():
-		return entry.get("instance_id") is String and InstanceId.is_valid(entry["instance_id"]) \
-			and SaveCodec.is_integer(entry.get("durability")) \
-			and int(entry["durability"]) >= 0 and int(entry["durability"]) <= definition.max_durability
+		return int(entry["count"]) == 1 and entry.get("instance_id") is String and InstanceId.is_valid(entry["instance_id"]) \
+			and SaveCodec.is_integer(entry.get("durability")) and int(entry["durability"]) >= 0
 	return not entry.has("instance_id") and not entry.has("durability")
+
+
+## Pilhas de um item salvo já válido, ajustadas aos dados atuais (PER-006): durabilidade cortada
+## no máximo da definição e quantidade dividida pelo limite de pilha.
+static func normalized(data: Dictionary, definition: ItemDefinition, stack_limit: int) -> Array[ItemStack]:
+	var stack := from_save_data(data)
+	if stack.has_state():
+		stack.durability = mini(stack.durability, definition.max_durability)
+		return [stack]
+	var stacks: Array[ItemStack] = []
+	var remaining := stack.count
+	var limit := maxi(stack_limit, 1)
+	while remaining > 0:
+		var amount := mini(limit, remaining)
+		stacks.append(ItemStack.new(stack.item_id, amount))
+		remaining -= amount
+	return stacks
 
 
 static func from_save_data(data: Dictionary) -> ItemStack:

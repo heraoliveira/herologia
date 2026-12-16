@@ -194,3 +194,29 @@ func test_session_refuses_building_over_items_on_the_ground() -> void:
 	session.register_actor("teste", func() -> Vector2i: return origin + Vector2i(1, 0))
 	assert_eq(session.base.check_placement(&"building.wooden_crate", origin + Vector2i(1, 0), 0), BuildGrid.PlacementError.ACTOR_IN_THE_WAY)
 	session.unregister_actor("teste")
+
+
+# REGRA: PER-006
+# O que o inventário não consegue mais guardar ao carregar vai para o chão, na célula do jogador.
+func test_load_overflow_falls_on_the_ground_at_the_player() -> void:
+	var modules: Dictionary = JSON.parse_string(JSON.stringify(session.collect_save_data()))
+	var slots: Array = modules["inventory"]["slots"]
+	for index: int in slots.size():
+		if slots[index] == null:
+			slots[index] = {"item_id": "item.stone", "count": 99}
+	slots.append({"item_id": "item.wood", "count": 4})
+	var cell: Vector2i = session.get_region_definition().player_start + Vector2i(1, 1)
+	modules["player"] = {"position": SaveCodec.vector2_to_data(IsoMath.cell_to_screen(cell))}
+	assert_eq(session.apply_save_data(modules), OK)
+	var pile_id: String = session.world_items.find_pile_at(session.region.region.id, cell)
+	assert_false(pile_id.is_empty())
+	assert_eq(session.world_items.get_stacks(pile_id)[0].item_id, &"item.wood")
+
+
+# REGRA: GER-003
+# O mesmo item com estado em dois lugares (inventário e chão) é recusado.
+func test_duplicated_item_instance_across_modules_is_refused() -> void:
+	var modules: Dictionary = JSON.parse_string(JSON.stringify(session.collect_save_data()))
+	var pick: Dictionary = (modules["inventory"]["slots"] as Array).filter(func(slot: Variant) -> bool: return slot is Dictionary and slot.has("instance_id"))[0]
+	modules["world_items"]["piles"] = [{"id": InstanceId.generate(), "region_id": "region.prototype", "cell": [1, 1], "stacks": [pick]}]
+	assert_eq(session.apply_save_data(modules), ERR_INVALID_DATA)

@@ -219,5 +219,7 @@ func test_invalid_world_and_region_saves_are_rejected_without_change() -> void:
 	]:
 		assert_eq(items.load_save_data(broken), ERR_INVALID_DATA, str(broken))
 	assert_eq(items.to_save_data(), good)
-	assert_eq(region.load_save_data({"region_id": "region.prototype", "progress": {"nao_existe": 1}, "depleted": {}}), ERR_INVALID_DATA)
+	assert_eq(region.load_save_data({"region_id": "region.prototype", "progress": {"branches_a": 0}, "depleted": {}}), ERR_INVALID_DATA)
+	# REGRA: PER-006
+	assert_eq(region.load_save_data({"region_id": "region.prototype", "progress": {"nao_existe": 1}, "depleted": {}}), OK, "recurso que saiu da região é ignorado")
 	assert_eq(region.load_save_data({"region_id": "region.outra", "progress": {}, "depleted": {}}), ERR_INVALID_DATA)

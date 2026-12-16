@@ -78,20 +78,42 @@ func test_storage_survives_save_and_load() -> void:
 # REGRA: PER-004
 func test_invalid_storage_in_save_is_refused_without_change() -> void:
 	_chest_at(Vector2i(1, 1))
-	var crate := base.place(&"building.wooden_crate", Vector2i(4, 4), 0).instance
 	var data: Dictionary = JSON.parse_string(JSON.stringify(base.to_save_data()))
 	var broken := data.duplicate(true)
 	for entry: Dictionary in broken["buildings"]:
-		if entry["id"] == crate.id:
-			entry["storage"] = {"slots": []}
-	assert_eq(base.validate_save_data(broken), ERR_INVALID_DATA, "caixote não guarda itens")
+		if entry.has("storage"):
+			entry["storage"] = {"slots": [{"item_id": "item.nada", "count": 1}]}
+	assert_eq(base.validate_save_data(broken), ERR_INVALID_DATA, "item inexistente")
 	broken = data.duplicate(true)
 	for entry: Dictionary in broken["buildings"]:
 		if entry.has("storage"):
-			(entry["storage"]["slots"] as Array).append(null)
-	assert_eq(base.validate_save_data(broken), ERR_INVALID_DATA, "capacidade errada")
-	broken = data.duplicate(true)
-	for entry: Dictionary in broken["buildings"]:
+			entry["storage"] = "lista"
+	assert_eq(base.validate_save_data(broken), ERR_INVALID_DATA, "conteúdo malformado")
+	assert_eq(base.get_buildings().size(), 1)
+
+
+# REGRA: PER-006
+# Mudanças nos dados (espaços do baú, estrutura que deixou de guardar itens) não invalidam o
+# save: o baú carrega no tamanho atual e o que não couber fica para ir ao chão.
+func test_storage_adapts_to_changed_data_without_losing_items() -> void:
+	var chest := _chest_at(Vector2i(1, 1))
+	var crate := base.place(&"building.wooden_crate", Vector2i(4, 4), 0).instance
+	var data: Dictionary = JSON.parse_string(JSON.stringify(base.to_save_data()))
+	var slots: Array = []
+	for index: int in chest.storage.get_capacity() + 2:
+		slots.append({"item_id": "item.wood", "count": 1} if index >= chest.storage.get_capacity() - 1 else null)
+	for entry: Dictionary in data["buildings"]:
+		if entry["id"] == chest.id:
+			entry["storage"] = {"version": 1, "slots": slots}
+		elif entry["id"] == crate.id:
+			entry["storage"] = {"version": 1, "slots": [{"item_id": "item.stone", "count": 4}]}
+	assert_eq(base.load_save_data(data), OK)
+	assert_eq(base.get_building(chest.id).storage.count_of(&"item.wood"), 3, "os 3 somam no último espaço")
+	var overflow := base.take_load_overflow()
+	assert_eq(overflow.size(), 1)
+	assert_eq(overflow[0]["cell"], Vector2i(4, 4))
+	assert_eq((overflow[0]["stacks"] as Array)[0].count, 4)
+	for entry: Dictionary in data["buildings"]:
 		entry.erase("storage")
-	assert_eq(base.validate_save_data(broken), ERR_INVALID_DATA, "baú sem conteúdo salvo")
-	assert_eq(base.get_buildings().size(), 2)
+	assert_eq(base.load_save_data(data), OK, "baú sem conteúdo salvo começa vazio")
+	assert_eq(base.get_building(chest.id).storage.free_slot_count(), chest.storage.get_capacity())

@@ -14,6 +14,7 @@ var settings: InventorySettings
 var _registry: DefinitionRegistry
 ## Um elemento por espaço: `ItemStack` ou `null`.
 var _slots: Array[ItemStack] = []
+var _load_overflow: Array[ItemStack] = []
 
 
 func _init(registry: DefinitionRegistry, inventory_settings: InventorySettings, capacity: int = -1) -> void:
@@ -231,14 +232,16 @@ func to_save_data() -> Dictionary:
 	return {"version": SAVE_VERSION, "slots": slots}
 
 
+## Forma do save. O número de espaços pode ser outro (os dados mudaram, PER-006): o que estava
+## salvo é reposto no tamanho atual ao carregar.
 func validate_save_data(data: Dictionary) -> Error:
-	if not data.get("slots") is Array or (data["slots"] as Array).size() != _slots.size():
+	if not data.get("slots") is Array:
 		return ERR_INVALID_DATA
 	var seen: Dictionary[String, bool] = {}
 	for entry: Variant in data["slots"]:
 		if entry == null:
 			continue
-		if not ItemStack.is_valid_save_data(entry, _registry, settings.stack_limit):
+		if not ItemStack.is_valid_save_data(entry, _registry):
 			return ERR_INVALID_DATA
 		var id := str((entry as Dictionary).get("instance_id", ""))
 		if not id.is_empty():
@@ -248,12 +251,45 @@ func validate_save_data(data: Dictionary) -> Error:
 	return OK
 
 
+## IDs de instância dos itens com estado (validação de unicidade entre módulos, GER-003).
+static func instance_ids_in(data: Dictionary) -> Array[String]:
+	var ids: Array[String] = []
+	for entry: Variant in data.get("slots", []):
+		if entry is Dictionary and (entry as Dictionary).get("instance_id") is String:
+			ids.append((entry as Dictionary)["instance_id"])
+	return ids
+
+
+## Carrega o save. Cada pilha volta ao seu espaço; o que não couber mais (menos espaços, pilha
+## acima do limite atual) é somado onde houver lugar, e o que ainda sobrar fica em
+## `take_load_overflow` para quem carregou pôr no chão (PER-006, COL-004). Nada se perde.
 func load_save_data(data: Dictionary) -> Error:
 	var error := validate_save_data(data)
 	if error != OK:
 		return error
-	for index: int in _slots.size():
-		var entry: Variant = data["slots"][index]
-		_slots[index] = ItemStack.from_save_data(entry as Dictionary) if entry != null else null
+	_slots.fill(null)
+	_load_overflow.clear()
+	var pending: Array[ItemStack] = []
+	var saved := data["slots"] as Array
+	for index: int in saved.size():
+		if saved[index] == null:
+			continue
+		var entry := saved[index] as Dictionary
+		var definition := get_definition(StringName(entry["item_id"]))
+		var stacks := ItemStack.normalized(entry, definition, settings.stack_limit(definition))
+		if index < _slots.size():
+			_slots[index] = stacks.pop_front()
+		pending.append_array(stacks)
+	for stack: ItemStack in pending:
+		var remainder := add(stack)
+		if remainder != null:
+			_load_overflow.append(remainder)
 	changed.emit()
 	return OK
+
+
+## O que o último carregamento não conseguiu repor (e esquece a lista).
+func take_load_overflow() -> Array[ItemStack]:
+	var overflow := _load_overflow.duplicate()
+	_load_overflow.clear()
+	return overflow

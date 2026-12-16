@@ -82,14 +82,14 @@ func to_save_data() -> Dictionary:
 func validate_save_data(data: Dictionary) -> Error:
 	if data.get("region_id") != String(region.id) or not data.get("progress") is Dictionary or not data.get("depleted") is Dictionary:
 		return ERR_INVALID_DATA
+	# Recursos que saíram da região (mudança de dados) são ignorados ao carregar (PER-006).
 	for key: Variant in data["progress"]:
-		var placement := region.get_resource_placement(StringName(str(key)))
 		var value: Variant = data["progress"][key]
-		if placement == null or not SaveCodec.is_integer(value) or int(value) < 1:
+		if not SaveCodec.is_integer(value) or int(value) < 1:
 			return ERR_INVALID_DATA
 	for key: Variant in data["depleted"]:
 		var value: Variant = data["depleted"][key]
-		if region.get_resource_placement(StringName(str(key))) == null or not SaveCodec.is_number(value):
+		if not SaveCodec.is_number(value):
 			return ERR_INVALID_DATA
 		if float(value) < 0.0 and not is_equal_approx(float(value), NEVER):
 			return ERR_INVALID_DATA
@@ -105,9 +105,11 @@ func load_save_data(data: Dictionary) -> Error:
 	_progress.clear()
 	_depleted.clear()
 	for key: Variant in data["progress"]:
-		_progress[StringName(str(key))] = int(data["progress"][key])
+		if region.get_resource_placement(StringName(str(key))) != null:
+			_progress[StringName(str(key))] = int(data["progress"][key])
 	for key: Variant in data["depleted"]:
-		_depleted[StringName(str(key))] = float(data["depleted"][key])
+		if region.get_resource_placement(StringName(str(key))) != null:
+			_depleted[StringName(str(key))] = float(data["depleted"][key])
 	for placement: RegionResource in region.resources:
 		resource_changed.emit(placement.placement_id)
 	return OK
