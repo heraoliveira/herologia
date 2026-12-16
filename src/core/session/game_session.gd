@@ -143,7 +143,10 @@ func _gather_speed(heavy: bool) -> float:
 
 func _require(definition_id: StringName) -> GameDefinition:
 	var definition := registry.get_definition(definition_id)
-	assert(definition != null, "GameSession: definição '%s' ausente ou inválida" % definition_id)
+	if definition == null:
+		# Em build de distribuição o assert some: o erro fica no log antes da falha.
+		push_error("GameSession: definição obrigatória '%s' ausente ou inválida" % definition_id)
+		assert(false, "definição obrigatória ausente: %s" % definition_id)
 	return definition
 
 
@@ -241,26 +244,12 @@ func load_game(slot: String = QUICK_SLOT) -> Error:
 	if not SaveStore.is_valid_slot(slot):
 		EventBus.persistence_failed.emit(slot, "save.error.invalid_slot")
 		return ERR_INVALID_PARAMETER
-	var first_error := OK
-	var first_message := ""
-	var paths := save_store.candidate_paths(slot)
-	for index: int in paths.size():
-		var result := save_store.read_file(paths[index])
-		var error := result.error
-		var message := result.message
-		if error == OK:
-			error = apply_save_data(result.modules)
-			message = "save.error.invalid_structure"
-		if error == OK:
-			EventBus.game_loaded.emit(slot, index > 0)
-			return OK
-		if index == 0:
-			first_error = error
-			first_message = message
-			if SaveStore.is_newer_version(result):
-				break
-	EventBus.persistence_failed.emit(slot, first_message)
-	return first_error
+	var result := save_store.read(slot, apply_save_data)
+	if result.error == OK:
+		EventBus.game_loaded.emit(slot, result.used_backup)
+	else:
+		EventBus.persistence_failed.emit(slot, result.message)
+	return result.error
 
 
 func _process(delta: float) -> void:

@@ -35,6 +35,11 @@ func get_definition(item_id: StringName) -> ItemDefinition:
 	return _registry.get_definition(item_id) as ItemDefinition
 
 
+## O registro de definições deste inventário (o mesmo da sessão que o criou).
+func get_registry() -> DefinitionRegistry:
+	return _registry
+
+
 func stack_limit_of(item_id: StringName) -> int:
 	var definition := get_definition(item_id)
 	return settings.stack_limit(definition) if definition != null else 0

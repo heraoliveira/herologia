@@ -31,7 +31,7 @@ var _remove_target: String = ""
 
 
 func _ready() -> void:
-	for definition: GameDefinition in DataRegistry.get_all("building"):
+	for definition: GameDefinition in GameSession.registry.get_all("building"):
 		_definition_ids.append(definition.id)
 	InputRouter.action_pressed.connect(handle_action)
 
@@ -41,7 +41,7 @@ func get_selected_id() -> StringName:
 
 
 func get_selected_name_key() -> String:
-	var definition := DataRegistry.get_definition(get_selected_id()) as BuildingDefinition
+	var definition := GameSession.registry.get_definition(get_selected_id()) as BuildingDefinition
 	return definition.name_key if definition != null else ""
 
 

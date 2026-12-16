@@ -241,7 +241,7 @@ func _show_page(target: Page) -> void:
 	# A linha de detalhes descreve o espaço focado da página de itens; na ficha ela some.
 	_details.visible = page == Page.ITEMS
 	for index: int in page_buttons.size():
-		page_buttons[index].modulate = FOCUS_COLOR if index == page else Color.WHITE
+		_mark_active(page_buttons[index], index == page)
 	if page == Page.CHARACTER:
 		_refresh_character()
 	_update_hint()
@@ -270,15 +270,15 @@ func refresh() -> void:
 		var matches := stack == null or _matches_filter(stack)
 		button.disabled = not matches
 		button.focus_mode = Control.FOCUS_ALL if matches else Control.FOCUS_NONE
-		button.modulate = HELD_COLOR if held_source == Source.BAG and index == held_index else Color.WHITE
+		_mark_held(button, held_source == Source.BAG and index == held_index)
 	for slot: int in equip_buttons.size():
 		_show_stack(equip_buttons[slot], equipment.get_item(slot as Equipment.Slot))
 	if container != null:
 		for index: int in container.get_capacity():
 			_show_stack(container_buttons[index], container.get_slot(index))
-			container_buttons[index].modulate = HELD_COLOR if held_source == Source.CHEST and index == held_index else Color.WHITE
+			_mark_held(container_buttons[index], held_source == Source.CHEST and index == held_index)
 	for tab: int in tab_buttons.size():
-		tab_buttons[tab].modulate = FOCUS_COLOR if tab == filter else Color.WHITE
+		_mark_active(tab_buttons[tab], tab == filter)
 	_update_details()
 	_update_hint()
 
@@ -305,6 +305,32 @@ func _refresh_character() -> void:
 		_stat_labels[index].text = "%s  %s" % [tr(entry[1]), String(entry[2]) % value]
 
 
+## Aba ou página ativa: cor e um marcador no texto, para nunca depender só da cor (ACE-005).
+func _mark_active(button: Button, active: bool) -> void:
+	if not button.has_meta(&"label"):
+		button.set_meta(&"label", button.text)
+	var label := String(button.get_meta(&"label"))
+	button.text = tr("inventory.mark.active") % label if active else label
+	button.modulate = FOCUS_COLOR if active else Color.WHITE
+
+
+## Espaço com o item pego: cor e um marcador no canto (ACE-005).
+func _mark_held(button: Button, held: bool) -> void:
+	button.modulate = HELD_COLOR if held else Color.WHITE
+	var marker := button.get_node_or_null(^"Held") as Label
+	if marker == null:
+		if not held:
+			return
+		marker = Label.new()
+		marker.name = "Held"
+		marker.text = tr("inventory.mark.held")
+		marker.add_theme_font_size_override(&"font_size", SMALL_FONT)
+		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		marker.position = Vector2(1, -2)
+		button.add_child(marker)
+	marker.visible = held
+
+
 func _matches_filter(stack: ItemStack) -> bool:
 	var kinds: Array = TAB_KINDS[filter]
 	var definition := inventory.get_definition(stack.item_id)
@@ -319,7 +345,7 @@ func _show_stack(button: Button, stack: ItemStack) -> void:
 		return
 	var definition := inventory.get_definition(stack.item_id)
 	button.icon = GeneratedArt.item_icon(definition.icon_name) if definition != null else null
-	count_label.text = str(stack.count) if stack.count > 1 else ("x" if stack.is_broken() else "")
+	count_label.text = str(stack.count) if stack.count > 1 else (tr("inventory.mark.broken") if stack.is_broken() else "")
 
 
 func _update_details() -> void:
@@ -451,7 +477,7 @@ func _build_character_page() -> void:
 		label.custom_minimum_size = Vector2(90, 0)
 		label.add_theme_font_size_override(&"font_size", FONT_SIZE)
 		row.add_child(label)
-		var button := _text_button("+")
+		var button := _text_button(tr("sheet.invest_mark"))
 		button.pressed.connect(_on_invest_pressed.bind(index))
 		row.add_child(button)
 		_character_page.add_child(row)
@@ -472,7 +498,7 @@ func _build_character_page() -> void:
 
 func _max_container_slots() -> int:
 	var largest := 0
-	for definition: GameDefinition in DataRegistry.get_all("building"):
+	for definition: GameDefinition in inventory.get_registry().get_all("building"):
 		largest = maxi(largest, (definition as BuildingDefinition).storage_slots)
 	return largest
 

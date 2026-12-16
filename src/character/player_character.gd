@@ -43,7 +43,9 @@ func _physics_process(delta: float) -> void:
 func _ground_speed(input: Vector2, delta: float) -> float:
 	var stats := GameSession.character
 	var multiplier := stats.get_stat(&"move_speed") if stats != null else 1.0
-	var running := input_enabled and not input.is_zero_approx() and InputRouter.is_held(&"sprint")
+	# Parado contra uma parede não gasta Vigor: só corre quem se moveu no último quadro.
+	var moving := not input.is_zero_approx() and (get_real_velocity().length_squared() > 1.0 or velocity.is_zero_approx())
+	var running := input_enabled and moving and InputRouter.is_held(&"sprint")
 	if running and stats != null:
 		running = stats.drain(CharacterStats.Pool.VIGOR, stats.settings.sprint_vigor_per_second * delta)
 	return (movement.run_speed if running else movement.walk_speed) * multiplier

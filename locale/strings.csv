@@ -113,3 +113,7 @@ hud.help.chest_pad,"Direcional mover · A pegar/soltar entre mochila e baú · B
 hud.help.sheet,"Setas mover · Enter investir ponto · Q/E trocar página · I fechar","Arrows move · Enter invest point · Q/E switch page · I close"
 hud.help.sheet_pad,"Direcional mover · A investir ponto · LB/RB trocar página · Y fechar","D-pad move · A invest point · LB/RB switch page · Y close"
 debug.points_granted,Pontos para investir: %d (depuração),Points to invest: %d (debug)
+inventory.mark.broken,x,x
+inventory.mark.active,"▸ %s","▸ %s"
+inventory.mark.held,▲,▲
+sheet.invest_mark,+,+
