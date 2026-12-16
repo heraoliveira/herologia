@@ -13,8 +13,6 @@ extends RefCounted
 ##   recuperar o atraso sem descartar tempo. Saltos e saves processam tudo de uma vez.
 ## - Os passos nunca atravessam um instante de mudança declarado por um consumidor (R3).
 
-## Emitido depois de cada passo entregue aos consumidores.
-signal advanced(from_seconds: float, to_seconds: float)
 
 const SAVE_KEY := "clock"
 const SAVE_VERSION := 2
@@ -115,7 +113,6 @@ func _step(length: float) -> int:
 	for consumer: Object in _consumers:
 		consumer.call("advance_time", from, to)
 	processed_seconds = to
-	advanced.emit(from, to)
 	return 1
 
 

@@ -13,7 +13,6 @@ const REMOVE_COLOR := Color(1.0, 0.55, 0.1, 0.5)
 const NOTHING_COLOR := Color(0.8, 0.8, 0.8, 0.3)
 const REMOVE_TARGET_KEY := "build.remove.target"
 const REMOVE_NOTHING_KEY := "build.remove.nothing"
-const ACTOR_KEY := "build.error.actor_in_the_way"
 
 var world: TechPrototype
 var active: bool = false
@@ -32,7 +31,7 @@ var _remove_target: String = ""
 
 
 func _ready() -> void:
-	for definition: GameDefinition in DataRegistry.get_all("building"):
+	for definition: GameDefinition in GameSession.registry.get_all("building"):
 		_definition_ids.append(definition.id)
 	InputRouter.action_pressed.connect(handle_action)
 
@@ -42,7 +41,7 @@ func get_selected_id() -> StringName:
 
 
 func get_selected_name_key() -> String:
-	var definition := DataRegistry.get_definition(get_selected_id()) as BuildingDefinition
+	var definition := GameSession.registry.get_definition(get_selected_id()) as BuildingDefinition
 	return definition.name_key if definition != null else ""
 
 
@@ -65,7 +64,7 @@ func _exit_tree() -> void:
 
 ## Ações do contexto de construção (o roteador só entrega as do contexto ativo, ACE-008).
 func handle_action(action: StringName) -> void:
-	if action == &"build_toggle" and InputRouter.contexts.current() != InputActions.Context.MODAL:
+	if action == &"build_toggle" and InputRouter.event_context != InputActions.Context.MODAL:
 		set_active(not active)
 		return
 	if not active:
@@ -102,9 +101,6 @@ func _refresh_preview() -> void:
 	var error := base.check_placement(get_selected_id(), cursor_cell, rotation_index)
 	reason_key = BuildGrid.ERROR_KEYS[error]
 	_valid = error == BuildGrid.PlacementError.NONE
-	if _valid and _actor_in_cells():
-		_valid = false
-		reason_key = ACTOR_KEY
 
 
 func _refresh_remove_target() -> void:
@@ -121,19 +117,12 @@ func _refresh_remove_target() -> void:
 		reason_key = REMOVE_NOTHING_KEY
 
 
-func _actor_in_cells() -> bool:
-	for actor: Node2D in [world.player, world.companion] as Array[Node2D]:
-		if IsoMath.screen_to_cell(actor.position) in _cells:
-			return true
-	return false
-
-
 func _try_place() -> void:
 	_refresh_preview()
 	if not _valid:
 		return
 	if remove_mode:
-		GameSession.base.remove(_remove_target)
+		GameSession.remove_building(_remove_target)
 	else:
 		GameSession.base.place(get_selected_id(), cursor_cell, rotation_index)
 

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"item.berry"
+name_key = "item.berry.name"
+kind = 1
+icon_name = "berry"
+weight = 0.1
+restore_life = 20.0

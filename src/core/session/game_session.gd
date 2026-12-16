@@ -18,8 +18,14 @@ var inventory: Inventory
 var equipment: Equipment
 var world_items: WorldItems
 var region: RegionState
+## Terreno lógico da região atual (MUN-009): níveis, rampas e células bloqueadas. A grade da
+## base e a interação o consultam; a cena só o desenha.
+var terrain: TerrainMap
 var gathering: GatheringService
 var save_store := SaveStore.new()
+## Células ocupadas por atores de cena (jogador, criaturas), para o posicionamento recusar a
+## área com alguém em cima (CON-002, P-33). Chave → Callable() -> Vector2i.
+var _actor_cells: Dictionary[String, Callable] = {}
 var active: bool = false
 
 ## Chave → objeto com `to_save_data()`, `validate_save_data(data)` e `load_save_data(data)`.
@@ -41,13 +47,19 @@ func start_new_game(source_registry: DefinitionRegistry = null) -> void:
 	equipment = Equipment.new(registry)
 	world_items = WorldItems.new(registry, inventory.settings)
 	region = RegionState.new(region_definition)
+	terrain = RegionBuilder.build_terrain(region_definition)
+	RegionBuilder.apply_resources(terrain, region_definition)
+	terrain.apply_to_grid(base.grid)
 	gathering = GatheringService.new(registry, region, inventory, world_items, clock, _gather_speed)
 	equipment.changed.connect(_apply_equipment_modifiers)
+	base.obstruction = _obstruction_at
 	clock.add_consumer(region)
 	clock.add_consumer(character)
 	var initial := NewGameState.modules(registry, clock.elapsed_seconds, InstanceId.generate)
+	var targets := _domain_saveables()
+	targets[BaseState.SAVE_KEY] = base
 	for key: String in initial:
-		var error: Error = _domain_saveables()[key].call("load_save_data", initial[key])
+		var error: Error = targets[key].call("load_save_data", initial[key])
 		assert(error == OK, "dados iniciais inválidos em '%s'" % key)
 	# Participantes de cena (jogador, criatura) continuam registrados: eles entram e saem
 	# do save pelo próprio ciclo de vida. Só os serviços de domínio são trocados.
@@ -73,7 +85,41 @@ func end_game() -> void:
 	equipment = null
 	world_items = null
 	region = null
+	terrain = null
 	gathering = null
+
+
+## Tira uma estrutura do mundo. O que ela guardava cai no chão, na célula de origem, num monte
+## (INV-009, COL-005); se o chão recusar, nada muda. Devolve se a estrutura saiu.
+func remove_building(instance_id: String) -> bool:
+	var instance := base.get_building(instance_id)
+	if instance == null:
+		return false
+	var storage_before := instance.storage.to_save_data() if instance.storage != null else {}
+	var stored := base.take_all_stored(instance_id)
+	if not stored.is_empty() and world_items.drop(region.region.id, instance.origin, stored).is_empty():
+		var restored := instance.storage.load_save_data(storage_before)
+		push_error("GameSession: o chão recusou o conteúdo de %s; nada mudou (%s)" % [instance_id, error_string(restored)])
+		return false
+	return base.remove(instance_id)
+
+
+## Registra um ator cuja célula a construção deve respeitar (o jogador, a criatura).
+func register_actor(key: String, cell_of: Callable) -> void:
+	_actor_cells[key] = cell_of
+
+
+func unregister_actor(key: String) -> void:
+	_actor_cells.erase(key)
+
+
+func _obstruction_at(cell: Vector2i) -> BuildGrid.PlacementError:
+	for key: String in _actor_cells:
+		if _actor_cells[key].call() == cell:
+			return BuildGrid.PlacementError.ACTOR_IN_THE_WAY
+	if not world_items.find_pile_at(region.region.id, cell).is_empty():
+		return BuildGrid.PlacementError.ITEMS_ON_GROUND
+	return BuildGrid.PlacementError.NONE
 
 
 func get_region_definition() -> RegionDefinition:
@@ -97,7 +143,10 @@ func _gather_speed(heavy: bool) -> float:
 
 func _require(definition_id: StringName) -> GameDefinition:
 	var definition := registry.get_definition(definition_id)
-	assert(definition != null, "GameSession: definição '%s' ausente ou inválida" % definition_id)
+	if definition == null:
+		# Em build de distribuição o assert some: o erro fica no log antes da falha.
+		push_error("GameSession: definição obrigatória '%s' ausente ou inválida" % definition_id)
+		assert(false, "definição obrigatória ausente: %s" % definition_id)
 	return definition
 
 
@@ -129,12 +178,49 @@ func apply_save_data(modules: Dictionary) -> Error:
 		var error: Error = _saveables[key].call("validate_save_data", modules[key])
 		if error != OK:
 			return error
+	if not _instance_ids_are_unique(modules):
+		return ERR_INVALID_DATA
 	for key: String in _saveables:
 		var error: Error = _saveables[key].call("load_save_data", modules[key])
 		if error != OK:
 			push_error("GameSession: '%s' falhou depois de validado" % key)
 			return error
+	_drop_load_overflow(modules)
+	if gathering != null:
+		gathering.reset_cooldown()
 	return OK
+
+
+## Um ID de instância de item é único no jogo inteiro (GER-003): o mesmo item não pode estar no
+## inventário e num baú, no equipamento ou no chão ao mesmo tempo.
+func _instance_ids_are_unique(modules: Dictionary) -> bool:
+	var ids: Array[String] = []
+	ids.append_array(Inventory.instance_ids_in(modules.get(Inventory.SAVE_KEY, {})))
+	ids.append_array(Equipment.instance_ids_in(modules.get(Equipment.SAVE_KEY, {})))
+	ids.append_array(WorldItems.instance_ids_in(modules.get(WorldItems.SAVE_KEY, {})))
+	ids.append_array(BaseState.instance_ids_in(modules.get(BaseState.SAVE_KEY, {})))
+	var seen: Dictionary[String, bool] = {}
+	for id: String in ids:
+		if seen.has(id):
+			return false
+		seen[id] = true
+	return true
+
+
+## O que não coube depois de os dados mudarem (PER-006) vai para o chão: o do inventário na
+## célula do jogador salvo, o dos baús na célula deles (COL-004). Nada se perde.
+func _drop_load_overflow(modules: Dictionary) -> void:
+	var player_cell := region.region.player_start
+	var player: Variant = modules.get("player", {})
+	if player is Dictionary and SaveCodec.is_vector2((player as Dictionary).get("position")):
+		player_cell = IsoMath.screen_to_cell(SaveCodec.data_to_vector2((player as Dictionary)["position"]))
+	var drops: Array[Dictionary] = [{"cell": player_cell, "stacks": inventory.take_load_overflow()}]
+	drops.append_array(base.take_load_overflow())
+	for drop: Dictionary in drops:
+		var stacks: Array[ItemStack] = []
+		stacks.assign(drop["stacks"])
+		if not stacks.is_empty() and world_items.drop(region.region.id, drop["cell"], stacks).is_empty():
+			push_error("GameSession: o chão recusou itens ajustados no carregamento em %s" % drop["cell"])
 
 
 func save_game(slot: String = QUICK_SLOT) -> Error:
@@ -158,26 +244,12 @@ func load_game(slot: String = QUICK_SLOT) -> Error:
 	if not SaveStore.is_valid_slot(slot):
 		EventBus.persistence_failed.emit(slot, "save.error.invalid_slot")
 		return ERR_INVALID_PARAMETER
-	var first_error := OK
-	var first_message := ""
-	var paths := save_store.candidate_paths(slot)
-	for index: int in paths.size():
-		var result := save_store.read_file(paths[index])
-		var error := result.error
-		var message := result.message
-		if error == OK:
-			error = apply_save_data(result.modules)
-			message = "save.error.invalid_structure"
-		if error == OK:
-			EventBus.game_loaded.emit(slot, index > 0)
-			return OK
-		if index == 0:
-			first_error = error
-			first_message = message
-			if SaveStore.is_newer_version(result):
-				break
-	EventBus.persistence_failed.emit(slot, first_message)
-	return first_error
+	var result := save_store.read(slot, apply_save_data)
+	if result.error == OK:
+		EventBus.game_loaded.emit(slot, result.used_backup)
+	else:
+		EventBus.persistence_failed.emit(slot, result.message)
+	return result.error
 
 
 func _process(delta: float) -> void:

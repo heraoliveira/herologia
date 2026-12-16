@@ -13,6 +13,7 @@ var movement: MovementSettings
 var elevation: int = 0
 var height: float = 0.0
 var facing: int = 2
+var _frame_size := Vector2.ZERO
 
 @onready var visual: Node2D = $Visual
 @onready var sprite: AnimatedSprite2D = $Visual/Sprite
@@ -20,7 +21,11 @@ var facing: int = 2
 
 func _ready() -> void:
 	add_to_group(OcclusionFader.SUBJECT_GROUP)
-	movement = DataRegistry.get_definition(movement_id) as MovementSettings
+	# Ninguém fica preso dentro de uma estrutura: a construção recusa a célula do ator (P-33).
+	var actor_key := "actor:%d" % get_instance_id()
+	GameSession.register_actor(actor_key, func() -> Vector2i: return IsoMath.screen_to_cell(position))
+	tree_exiting.connect(GameSession.unregister_actor.bind(actor_key))
+	movement = GameSession.registry.get_definition(movement_id) as MovementSettings if GameSession.registry != null else null
 	if movement == null:
 		push_error("%s: definição '%s' ausente" % [name, movement_id])
 		movement = MovementSettings.new()
@@ -28,7 +33,19 @@ func _ready() -> void:
 
 ## Centro do desenho no espaço global, para a oclusão.
 func get_visual_center() -> Vector2:
-	return sprite.global_position + sprite.offset
+	return sprite.global_position + sprite.offset + _frame_size * 0.5
+
+
+## Usa a arte gerada do ator (ADR 0014): animações por direção, com os pés no ponto de chão.
+func apply_actor_art(art_name: String) -> void:
+	var art := GeneratedArt.actor(art_name)
+	if art == null:
+		return
+	sprite.sprite_frames = art.frames
+	sprite.centered = false
+	sprite.offset = art.offset
+	_frame_size = art.frame_size
+	sprite.play(&"idle_2")
 
 
 func update_elevation() -> void:

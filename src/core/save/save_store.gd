@@ -57,7 +57,8 @@ func write(slot: String, modules: Dictionary, game_version: String) -> Error:
 		"saved_at": Time.get_datetime_string_from_system(true),
 		"modules": modules,
 	}
-	var text := JSON.stringify(document, "\t")
+	# Precisão total: ida e volta de números de ponto flutuante sem arredondar (PER-001).
+	var text := JSON.stringify(document, "\t", true, true)
 	var dir_error := DirAccess.make_dir_recursive_absolute(get_slot_dir(slot))
 	if dir_error != OK:
 		return dir_error
@@ -81,22 +82,32 @@ func write(slot: String, modules: Dictionary, game_version: String) -> Error:
 	return DirAccess.rename_absolute(temp_path, save_path)
 
 
-## Lê o save do espaço. Se o principal estiver ausente ou inválido, tenta os backups em ordem.
-func read(slot: String) -> ReadResult:
+## Lê o save do espaço. Se o principal estiver ausente ou inválido, tenta os backups em ordem
+## (PER-003). `accept` (opcional, Callable(modules) -> Error) é a validação de quem vai usar o
+## save: um arquivo bem formado que ela recusar também passa para o próximo backup. Um save de
+## versão mais nova nunca cai para um backup (PER-004). Devolve o primeiro aceito ou o erro do
+## principal.
+func read(slot: String, accept: Callable = Callable()) -> ReadResult:
 	if not is_valid_slot(slot):
 		var invalid := ReadResult.new()
 		invalid.error = ERR_INVALID_PARAMETER
 		invalid.message = "save.error.invalid_slot"
 		return invalid
 	var paths := candidate_paths(slot)
-	var first := read_file(paths[0])
-	if first.error == OK or is_newer_version(first):
-		return first
-	for index: int in range(1, paths.size()):
-		var backup := read_file(paths[index])
-		if backup.error == OK:
-			backup.used_backup = true
-			return backup
+	var first: ReadResult = null
+	for index: int in paths.size():
+		var result := read_file(paths[index])
+		if result.error == OK and accept.is_valid():
+			result.error = accept.call(result.modules)
+			if result.error != OK:
+				result.message = "save.error.invalid_structure"
+		if result.error == OK:
+			result.used_backup = index > 0
+			return result
+		if index == 0:
+			first = result
+			if is_newer_version(result):
+				break
 	return first
 
 

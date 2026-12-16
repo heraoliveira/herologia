@@ -26,6 +26,8 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 **Preparação da F2 (02/12/2026):** a direção decidiu que o excedente da coleta cai no chão (COL-001, COL-004 a COL-006) e autorizou o projeto a especificar os atributos (PRG-007 a PRG-011, CMB-008). Entraram também GER-007 (validação em duas etapas), TMP-005 (nenhum intervalo perdido), COL-007 (alcance) e ACE-008 (contextos de entrada). INV-006 continua valendo e passou para a F3. As decisões de design tomadas pelo projeto estão marcadas como **Definido (especificação do projeto, autorizada pela direção)**; os números são provisórios e ficam em `data/config/character.tres`.
 
+**F2 (15/12/2026):** consumíveis (INV-008) e baús (INV-009) entraram como propostas do projeto (P-35 e P-36), aguardando a aprovação da direção. Os atalhos do inventário mudaram para caber "usar" e as páginas (ver ACE-008).
+
 ## Prefixos
 
 | Prefixo | Domínio | Prefixo | Domínio |
@@ -182,11 +184,13 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 **Estado:** Definido · **Origem:** §2.3; excedente no chão decidido pela direção em 02/12/2026
 - **Regra:** a coleta verifica ferramenta, habilidade e requisitos antes de começar; acontece por número de ações, com um intervalo mínimo entre elas (a Força encurta o intervalo da coleta pesada, PRG-008); adiciona o resultado ao inventário (INV-001); e então o objeto muda de aparência e entra em regeneração (ou não volta, se o recurso não regenerar).
 - **Inventário cheio:** o que couber entra no inventário e o restante cai no chão, na célula do recurso (COL-004). A coleta nunca perde, duplica ou consome item em silêncio.
-- **Validação:** `tests/integration/world/test_gathering.gd`.
+- **Estado (especificação do projeto, F2):** o progresso parcial de um recurso (ações já feitas) fica guardado sem prazo e vai no save. O intervalo entre ações é estado de momento: não vai no save e é esquecido ao carregar uma partida.
+- **Validação:** `tests/integration/world/test_gathering.gd`; `test_gathering_works_right_after_loading_an_earlier_save`.
 
 ### COL-002 · Requisitos de ferramenta
 **Estado:** Definido · **Origem:** §2.3
 - **Regra:** cada recurso pode exigir um tipo e um nível mínimo de ferramenta. Ferramentas melhores aumentam a eficiência.
+- **Implementação (F2, especificação do projeto):** entre as ferramentas do inventário que servem, vale a de maior nível que não esteja quebrada (INV-005); ela perde durabilidade a cada ação, não só ao concluir. A eficiência por nível de ferramenta entra quando houver o segundo nível de ferramenta nos dados (F3 em diante); até lá, um só nível existe e a regra não tem efeito observável.
 
 ### COL-003 · Regeneração de recursos
 **Estado:** Definido (§2.3 e P-17); tempos Pendentes (PD-05)
@@ -209,6 +213,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### COL-007 · Alcance da interação
 **Estado:** Definido (especificação do projeto, autorizada pela direção, 02/12/2026); alcance provisório em dados
 - **Regra:** o personagem coleta e recolhe o que está na própria célula ou nas vizinhas (alcance de 1 célula, distância de Chebyshev). Montes têm prioridade sobre recursos, para o jogador sempre conseguir recolher o que caiu; entre alvos do mesmo tipo vale o mais próximo e, no empate, o de menor identificador.
+- **Nível (Proposto, revisão da F2):** o alvo precisa estar no mesmo nível lógico do personagem (VIS-003): do alto de um penhasco não se alcança o que está embaixo. Quem está numa rampa alcança os dois níveis.
 
 ---
 
@@ -231,6 +236,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### INV-004 · Espaços de equipamento
 **Estado:** Definido · **Origem:** §2.4
 - **Regra:** arma principal, arma secundária, cabeça, corpo, pernas e acessórios. Cada item só entra no espaço do tipo dele.
+- **Implementação (F2, especificação do projeto):** dois espaços de acessório. Equipar um item no lugar de outro devolve o anterior ao mesmo espaço do inventário de onde o novo saiu; desequipar com o inventário cheio é recusado, sem perder nada.
 
 ### INV-005 · Durabilidade
 **Estado:** Definido (P-08)
@@ -244,6 +250,22 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### INV-007 · Transferência para armazenamento
 **Estado:** Definido · **Origem:** §2.4
 - **Regra:** itens passam entre inventário, baús e depósitos seguindo INV-001 e INV-003 em ambos os lados.
+- **Implementação (F2):** na interface do baú, pegar e soltar entre a mochila e o baú soma pilhas iguais, troca pilhas diferentes ou move para um espaço vazio; nada é perdido nem duplicado.
+
+### INV-008 · Consumíveis
+**Estado:** Proposto (P-35, F2); valores provisórios em dados
+- **Regra:** usar um consumível aplica os efeitos definidos nele e gasta uma unidade. Os efeitos possíveis são restaurar Vida, Vigor ou Energia (sem passar do máximo, PRG-009) e aplicar modificadores por um tempo (PRG-010). Um efeito com tempo, usado de novo, é renovado, e não somado.
+- **Recusa:** usar um item que não é consumível, um espaço vazio, ou um consumível que não teria efeito nenhum (todos os recursos que ele restaura já estão cheios e ele não dá efeito com tempo) é recusado sem gastar o item, com mensagem ao jogador.
+- **Validação dos dados:** só consumíveis restauram ou dão efeitos; um consumível tem pelo menos um efeito; modificadores com tempo exigem uma duração, e vice-versa.
+- **Protótipo:** frutinhas restauram Vida; folhas de hortelã restauram Vigor e aceleram a regeneração de Vigor por um tempo. As duas vêm de arbustos novos da região de protótipo.
+
+### INV-009 · Baús
+**Estado:** Proposto (P-36, F2)
+- **Regra:** uma estrutura pode ter armazenamento próprio (número de espaços na definição). O baú é a primeira: é posto pelo modo de construção, guarda itens seguindo INV-001 a INV-003 e é salvo com a base (PER-001).
+- **Interação:** o botão de interagir, perto de algo, escolhe nesta ordem: monte no chão (COL-006), baú (abre o inventário com a grade do baú), recurso (COL-001). Entre baús igualmente perto, vale o de identificador menor, para a escolha ser estável.
+- **Retirada:** desfazer um baú com itens joga todo o conteúdo num monte no chão, na célula do baú (COL-005); nada é perdido. Se o chão recusar, o baú fica onde está, intacto.
+- **Protótipo:** o baú não custa materiais até a F3 trazer o custo das construções (CON-006).
+- **Save:** o armazenamento é um campo opcional da construção no formato 2 (PER-004): saves anteriores continuam carregando; um armazenamento que não bate com a definição é recusado sem mudar o estado (GER-005).
 
 ---
 
@@ -271,7 +293,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 ### CRI-005 · Equipe ativa
 **Estado:** Definido (P-09); tamanho em teste (PD-06: começa em 2, progressão até 4 a validar na F5)
-- **Regra:** a equipe que acompanha o jogador tem tamanho limitado, que pode crescer com Espírito e talentos. As demais criaturas ficam na base. O tamanho é um parâmetro em dados; o experimento indicado pela direção começa com 2 e testa a progressão até 4.
+- **Regra:** a equipe que acompanha o jogador tem tamanho limitado, que pode crescer com Espírito (papel a acrescentar à tabela de PRG-007 quando a F5 definir a fórmula) e talentos. As demais criaturas ficam na base. O tamanho é um parâmetro em dados; o experimento indicado pela direção começa com 2 e testa a progressão até 4.
 
 ### CRI-006 · Afinidade
 **Estado:** Definido (§2.5 e P-09)
@@ -313,7 +335,8 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 ### TRB-003 · Necessidades
 **Estado:** Definido (§2.5 e P-10); limites provisórios
-- **Regra:** trabalhar consome Energia; abaixo de um limite (20%, provisório), a criatura larga a tarefa e procura descanso. Sem alimento, a produtividade cai pela metade (provisório), sem morte nem fuga. Humor entra numa versão futura.
+- **Regra:** trabalhar consome Energia; abaixo de um limite (20%, provisório), a criatura larga a tarefa e procura descanso.
+- **Ambiguidade a resolver (Proposto, revisão da F2):** "Energia" aqui não é a Energia de combate (CMB-002, recurso de magia). Para os dois não se confundirem nos componentes compartilhados (CMB-003), a proposta é chamar a do trabalho de **Disposição**. Aguarda a direção; até lá, o código usa o nome Disposição só se a F6/F7 chegar antes da decisão. Sem alimento, a produtividade cai pela metade (provisório), sem morte nem fuga. Humor entra numa versão futura.
 
 ### TRB-004 · Rotas sob demanda
 **Estado:** Definido · **Origem:** §3.4
@@ -330,7 +353,9 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### CON-002 · Validação de posicionamento
 **Estado:** Definido · **Origem:** §2.7 B
 - **Regra:** o posicionamento confere terreno, espaço, sobreposição, materiais disponíveis (para construção direta), acesso para trabalhadores, função naquele lugar e compatibilidade de altura e terreno. Uma falha devolve o motivo, para a prévia mostrar ao jogador.
-- **Acréscimo da F1 (Definido, P-33, aprovado em 02/12/2026):** a área também é recusada se o personagem ou uma criatura estiver em cima dela, para ninguém ficar preso dentro de uma estrutura. Implementado na prévia do protótipo (`build.error.actor_in_the_way`).
+- **Acréscimo da F1 (Definido, P-33, aprovado em 02/12/2026):** a área também é recusada se o personagem ou uma criatura estiver em cima dela, para ninguém ficar preso dentro de uma estrutura (`build.error.actor_in_the_way`).
+- **Acréscimo da revisão da F2 (Proposto):** a área também é recusada se houver um monte de itens no chão nela (`build.error.items_on_ground`): o monte ficaria escondido embaixo da estrutura (COL-006).
+- **Implementação:** os dois acréscimos são conferidos pela `BaseState` (domínio), com a sessão informando onde estão os atores e os montes; a prévia só mostra o motivo.
 - **Validação:** um teste por motivo de recusa.
 
 ### CON-003 · Grade própria
@@ -492,6 +517,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 **Estado:** Definido (P-31)
 - **Regra:** cada região é carregável de forma independente, com dados próprios, para a primeira versão não limitar a expansão. Escalas: o protótipo tem uma região pequena (dois níveis de elevação, um bioma, 3 a 5 espécies); a primeira versão jogável, duas regiões conectadas e de biomas contrastantes (6 a 10 espécies cada, recursos próprios, um ponto de interesse principal e locais para base); o jogo completo cresce por arco, e cada tradição nova traz pelo menos uma região. Os números são provisórios.
 - **Implementação:** regiões são definições (`data/regions/`, `RegionDefinition`): tamanho, chão, níveis, rampas, objetos fixos, recursos posicionados, estruturas iniciais e pontos de partida. O que muda em jogo fica em `RegionState`, salvo por região. A região do protótipo produz o mesmo terreno da F1 (teste de regressão). Na F2 há uma região por partida; transições entram com a segunda região.
+- **Montagem:** a `GameSession` monta o terreno lógico, a grade de construção e as estruturas iniciais da região, sem depender de cena (GER-001). As estruturas iniciais e os itens iniciais (`data/config/new_game.tres`) fazem parte da partida nova; itens iniciais que não caberiam no inventário são recusados nos dados (GER-007, INV-003).
 
 ---
 
@@ -537,7 +563,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 | R11 | **Transparência:** ao voltar, um relatório mostra o que foi produzido, consumido e o que aconteceu |
 | R12 | **Trabalho fora da base:** tarefas em outras regiões, se existirem, seguem os mesmos requisitos |
 
-- **Implementação F1:** o salto de tempo de desenvolvimento (`WorldClock.skip_hours`) avança o relógio de uma vez e emite `skipped` com o intervalo, para os sistemas futuros recuperarem o tempo por segmentos.
+- **Implementação:** o salto de tempo de desenvolvimento (`WorldClock.skip_hours`) avança o relógio e entrega o período inteiro aos consumidores com `catch_up`, por segmentos que respeitam os instantes de mudança (TMP-005, ADR 0016).
 
 ### TMP-004 · Sem progresso com o jogo fechado
 **Estado:** Definido (PA-06)
@@ -575,6 +601,12 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### PER-005 · Persistência desde a primeira fase
 **Estado:** Definido (P-03)
 - **Regra:** um sistema com estado só é considerado concluído quando salva e carrega esse estado, com teste de ida e volta.
+
+### PER-006 · Mudanças de dados não invalidam saves
+**Estado:** Proposto (revisão da F2, 16/12/2026)
+- **Regra:** os números de balanceamento são provisórios e mudam nos dados (PD-05). Ao carregar, o que deixou de bater com as definições atuais por esse motivo é ajustado, nunca recusado: inventário e baú carregam no tamanho atual; pilhas acima do limite são divididas; durabilidade acima do máximo é cortada; um baú sem conteúdo salvo começa vazio; recursos posicionados que saíram da região são ignorados. O que não couber vai para um monte no chão (COL-004): o do inventário na célula do jogador, o de uma estrutura na célula dela. Nada se perde.
+- **Recusado continua sendo:** dado malformado, item ou definição inexistente, item com estado sem identificador, identificador repetido (GER-003). Renomear um ID ainda exige migração (PER-002).
+- **Validação:** `test_save_adapts_to_changed_limits_without_losing_items`, `test_storage_adapts_to_changed_data_without_losing_items`, `test_load_overflow_falls_on_the_ground_at_the_player`.
 
 ---
 
@@ -626,6 +658,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### ACE-005 · Informação nunca só por cor
 **Estado:** Definido (P-32)
 - **Regra:** afinidades, raridades, estados e alertas usam ícone, forma ou texto além da cor.
+- **Implementação (F2):** no inventário, a aba e a página ativas têm um marcador no texto e o item pego tem um marcador no canto, além da cor.
 
 ### ACE-006 · Conforto visual
 **Estado:** Definido (P-32)
@@ -638,4 +671,5 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### ACE-008 · Contextos de entrada
 **Estado:** Definido (ADR 0017, 02/12/2026)
 - **Regra:** a entrada é dividida em contextos (mundo, construção, interface modal). Só as ações do contexto ativo chegam ao jogo; o mesmo botão pode ter papéis diferentes em contextos diferentes, nunca dois papéis no mesmo contexto. Com uma interface modal aberta, nenhum comando chega ao mundo. Fechar um contexto devolve o anterior. Interfaces navegam por foco, com A para confirmar e B para cancelar no gamepad.
+- **Inventário (F2):** no contexto modal do inventário, usar é U / X, largar no chão é G / Select e trocar de página (itens e ficha do personagem) é Q e E / LB e RB. A ficha mostra os pontos a investir e um botão por atributo, desativado sem pontos ou com o atributo no máximo (PRG-011).
 - **Validação:** `tests/integration/input/`.

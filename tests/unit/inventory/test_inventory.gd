@@ -120,12 +120,31 @@ func test_invalid_save_is_rejected_without_change() -> void:
 	var good := inventory.to_save_data()
 	var pick := _pickaxe().to_save_data()
 	for slots: Array in [
-		[{"item_id": "item.stone", "count": 100}, null, null],
 		[{"item_id": "item.nada", "count": 1}, null, null],
 		[{"item_id": "item.stone", "count": 0}, null, null],
 		[pick, pick, null],
-		[null, null],
 		[{"item_id": "item.stone_pickaxe", "count": 1}, null, null],
+		[{"item_id": "item.stone", "count": 2, "durability": 3}, null, null],
 	]:
 		assert_eq(inventory.load_save_data({"version": 1, "slots": slots}), ERR_INVALID_DATA, str(slots))
 	assert_eq(inventory.to_save_data(), good)
+
+
+# REGRA: PER-006
+# Números de balanceamento que mudaram não invalidam o save: a pilha acima do limite é
+# dividida, a durabilidade é cortada no máximo, e um inventário menor devolve o que não coube.
+func test_save_adapts_to_changed_limits_without_losing_items() -> void:
+	var pick := _pickaxe().to_save_data()
+	pick["durability"] = 9999
+	var limit := inventory.stack_limit_of(&"item.stone")
+	var slots: Array = [{"item_id": "item.stone", "count": limit + 5}, pick, null, {"item_id": "item.wood", "count": 2}, {"item_id": "item.fiber", "count": 1}]
+	assert_eq(inventory.load_save_data({"version": 1, "slots": slots}), OK)
+	assert_eq(inventory.get_slot(0).count, limit)
+	assert_eq(inventory.get_slot(1).durability, (registry.get_definition(&"item.stone_pickaxe") as ItemDefinition).max_durability)
+	assert_eq(inventory.get_slot(2).count, 5, "o excedente da pilha vai para o espaço livre")
+	var overflow := inventory.take_load_overflow()
+	var total := 0
+	for stack: ItemStack in overflow:
+		total += stack.count
+	assert_eq(inventory.count_of(&"item.wood") + inventory.count_of(&"item.fiber") + total, 3, "nada some")
+	assert_eq(inventory.take_load_overflow().size(), 0, "a lista é entregue uma vez")

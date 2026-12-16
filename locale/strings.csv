@@ -25,6 +25,7 @@ hud.mode.build,Construir: %s,Build: %s
 hud.help.explore,"WASD mover · Shift correr · E coletar · I inventário · C criatura · B construir","WASD move · Shift run · E gather · I inventory · C creature · B build"
 hud.help.build,"Clique posiciona · R gira · Q troca a estrutura · X remover · botão direito ou B sai","Click places · R rotates · Q next structure · X remove · right click or B exits"
 build.error.actor_in_the_way,Tem alguém no caminho,Someone is in the way
+build.error.items_on_ground,Há itens no chão aqui,There are items on the ground here
 hud.fps,FPS %d,FPS %d
 hud.help.explore_pad,"Analógico mover · L3 correr · A coletar · Y inventário · X criatura · R3 construir","Stick move · L3 run · A gather · Y inventory · X creature · R3 build"
 hud.help.build_pad,"A posiciona · RB gira · LB troca a estrutura · Y remover · B sai","A places · RB rotates · LB next structure · Y remove · B exits"
@@ -39,8 +40,8 @@ time_skip.done,%d h se passaram,%d h passed
 hud.help.debug,"F5 salvar · F4 carregar · T passar o tempo","F5 save · F4 load · T skip time"
 save.loaded_backup,"Save principal com problema: carregado o backup mais recente","Main save is damaged: loaded the most recent backup"
 hud.resources,"Vida %d/%d  Vigor %d/%d  Energia %d/%d","Life %d/%d  Vigor %d/%d  Energy %d/%d"
-hud.help.inventory,"Setas mover · Enter pegar/soltar · G largar no chão · Esc cancelar · I fechar","Arrows move · Enter pick/place · G drop · Esc cancel · I close"
-hud.help.inventory_pad,"Direcional mover · A pegar/soltar · X largar no chão · B cancelar · Y fechar","D-pad move · A pick/place · X drop · B cancel · Y close"
+hud.help.inventory,"Setas mover · Enter pegar/soltar · U usar · G largar · Q/E página · Esc cancelar · I fechar","Arrows move · Enter pick/place · U use · G drop · Q/E page · Esc cancel · I close"
+hud.help.inventory_pad,"Direcional mover · A pegar/soltar · X usar · Select largar · LB/RB página · B cancelar · Y fechar","D-pad move · A pick/place · X use · Select drop · LB/RB page · B cancel · Y close"
 gather.completed,%d itens coletados,%d items gathered
 gather.dropped,"Inventário cheio: %d itens caíram no chão","Inventory full: %d items fell to the ground"
 gather.error.unavailable,Nada para coletar aqui,Nothing to gather here
@@ -73,3 +74,46 @@ item.travel_charm.name,Amuleto de viagem,Travel charm
 resource.stone_node.name,Rochas,Rocks
 resource.branch_pile.name,Galhos caídos,Fallen branches
 region.prototype.name,Região de protótipo,Prototype region
+item.berry.name,Frutinhas,Berries
+item.mint_leaf.name,Folha de hortelã,Mint leaf
+resource.berry_bush.name,Arbusto de frutinhas,Berry bush
+resource.herb_patch.name,Moita de hortelã,Mint patch
+use.done,Usado: %s,Used: %s
+use.error.empty,Nada neste espaço,Nothing in this slot
+use.error.not_consumable,Isto não se usa assim,This can't be used
+use.error.no_effect,Não faria efeito agora,It would have no effect now
+building.chest.name,Baú,Chest
+inventory.page.items,Itens,Items
+inventory.page.character,Personagem,Character
+inventory.usable,Usável,Usable
+chest.title,Baú,Chest
+sheet.points,Pontos para investir: %d,Points to invest: %d
+sheet.resources,"Vida %.0f/%.0f · Vigor %.0f/%.0f · Energia %.0f/%.0f","Life %.0f/%.0f · Vigor %.0f/%.0f · Energy %.0f/%.0f"
+stat.strength,Força,Strength
+stat.agility,Agilidade,Agility
+stat.vitality,Vitalidade,Vitality
+stat.intelligence,Inteligência,Intelligence
+stat.spirit,Espírito,Spirit
+stat.life_max,Vida máxima,Max life
+stat.vigor_max,Vigor máximo,Max vigor
+stat.energy_max,Energia máxima,Max energy
+stat.life_regen,Regeneração de Vida,Life regeneration
+stat.vigor_regen,Regeneração de Vigor,Vigor regeneration
+stat.energy_regen,Regeneração de Energia,Energy regeneration
+stat.move_speed,Velocidade,Speed
+stat.heavy_gather_speed,Coleta pesada,Heavy gathering
+stat.physical_power,Poder físico,Physical power
+stat.magic_power,Poder mágico,Magic power
+stat.craft_speed,Fabricação,Crafting
+stat.capture_bonus,Captura,Capture
+stat.affinity_gain,Ganho de afinidade,Affinity gain
+stat.effect_resistance,Resistência a efeitos,Effect resistance
+hud.help.chest,"Setas mover · Enter pegar/soltar entre mochila e baú · Esc cancelar · I fechar","Arrows move · Enter pick/place between bag and chest · Esc cancel · I close"
+hud.help.chest_pad,"Direcional mover · A pegar/soltar entre mochila e baú · B cancelar · Y fechar","D-pad move · A pick/place between bag and chest · B cancel · Y close"
+hud.help.sheet,"Setas mover · Enter investir ponto · Q/E trocar página · I fechar","Arrows move · Enter invest point · Q/E switch page · I close"
+hud.help.sheet_pad,"Direcional mover · A investir ponto · LB/RB trocar página · Y fechar","D-pad move · A invest point · LB/RB switch page · Y close"
+debug.points_granted,Pontos para investir: %d (depuração),Points to invest: %d (debug)
+inventory.mark.broken,x,x
+inventory.mark.active,"▸ %s","▸ %s"
+inventory.mark.held,▲,▲
+sheet.invest_mark,+,+

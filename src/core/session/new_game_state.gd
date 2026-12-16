@@ -10,15 +10,26 @@ const NEW_GAME_ID := &"config.new_game"
 
 
 ## Personagem com recursos cheios, inventário com os itens iniciais, equipamento vazio, nada
-## no chão e a região inicial intacta. Determinístico para o mesmo `id_source` (PER-002).
+## no chão, a região inicial intacta e as estruturas iniciais dela já construídas.
+## Determinístico para o mesmo `id_source` (PER-002).
 static func modules(source: DefinitionRegistry, now: float, id_source: Callable) -> Dictionary:
 	var new_game := source.get_definition(NEW_GAME_ID) as NewGameSettings
 	var inventory_settings := source.get_definition(INVENTORY_SETTINGS_ID) as InventorySettings
 	var starting := Inventory.new(source, inventory_settings)
 	for grant: ItemAmount in new_game.starting_items:
 		for stack: ItemStack in ItemStack.create(source.get_definition(grant.item_id) as ItemDefinition, grant.count, id_source):
-			starting.add(stack)
+			var remainder := starting.add(stack)
+			assert(remainder == null, "itens iniciais além da capacidade (validado em NewGameSettings)")
+	var region := source.get_definition(new_game.region_id) as RegionDefinition
+	var buildings: Array = []
+	for placed: RegionBuilding in region.buildings:
+		var instance := BuildingInstance.new(id_source.call(), placed.building_id, placed.origin, placed.rotation)
+		var definition := source.get_definition(placed.building_id) as BuildingDefinition
+		if definition.storage_slots > 0:
+			instance.storage = Inventory.new(source, inventory_settings, definition.storage_slots)
+		buildings.append(instance.to_save_data())
 	return {
+		BaseState.SAVE_KEY: {"version": BaseState.SAVE_VERSION, "buildings": buildings},
 		CharacterStats.SAVE_KEY: CharacterStats.initial_save_data(source.get_definition(CHARACTER_SETTINGS_ID) as CharacterSettings, now),
 		Inventory.SAVE_KEY: starting.to_save_data(),
 		Equipment.SAVE_KEY: {"version": Equipment.SAVE_VERSION, "slots": {}},

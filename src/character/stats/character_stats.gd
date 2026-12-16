@@ -24,6 +24,8 @@ const RESOURCE_MAX: Array[StringName] = [&"life_max", &"vigor_max", &"energy_max
 const RESOURCE_REGEN: Array[StringName] = [&"life_regen", &"vigor_regen", &"energy_regen"]
 ## Multiplicadores nunca ficam abaixo disto, para nenhum valor zerar por modificadores.
 const MULTIPLIER_FLOOR := 0.1
+## Estatísticas que são multiplicadores (piso MULTIPLIER_FLOOR).
+const MULTIPLIERS: Array[StringName] = [&"move_speed", &"gather_speed", &"heavy_gather_speed", &"physical_power", &"magic_power", &"craft_speed", &"affinity_gain"]
 
 var settings: CharacterSettings
 ## Pontos investidos em cada atributo (sem modificadores).
@@ -37,6 +39,9 @@ var _vigor_regen_resume_at: float = 0.0
 var _sources: Dictionary[String, Array] = {}
 ## Efeitos com duração: {source, modifiers, expires_at, negative}.
 var _effects: Array[Dictionary] = []
+## Valores finais já calculados. São lidos a cada quadro (velocidade, HUD) e só mudam quando
+## atributos, fontes ou efeitos mudam: `_invalidate` limpa o cache nesses pontos.
+var _stat_cache: Dictionary[StringName, float] = {}
 
 
 ## Se `stat` é um atributo ou um valor derivado (alvos válidos de modificadores, PRG-010).
@@ -69,14 +74,25 @@ func get_invested(attribute: StringName) -> int:
 
 ## Valor final de qualquer estatística, com modificadores (PRG-008, PRG-010).
 func get_stat(stat: StringName) -> float:
+	if _stat_cache.has(stat):
+		return _stat_cache[stat]
+	var value: float
 	if stat in ATTRIBUTES:
-		return clampf(_apply(stat, float(_attributes[stat])), settings.attribute_min, settings.attribute_max)
-	var value := _apply(stat, _formula(stat))
-	if stat in [&"move_speed", &"gather_speed", &"heavy_gather_speed", &"physical_power", &"magic_power", &"craft_speed", &"affinity_gain"]:
-		return maxf(value, MULTIPLIER_FLOOR)
-	if stat == &"effect_resistance":
-		return clampf(value, 0.0, settings.effect_resistance_cap)
-	return maxf(value, 0.0)
+		value = clampf(_apply(stat, float(_attributes[stat])), settings.attribute_min, settings.attribute_max)
+	else:
+		value = _apply(stat, _formula(stat))
+		if stat in MULTIPLIERS:
+			value = maxf(value, MULTIPLIER_FLOOR)
+		elif stat == &"effect_resistance":
+			value = clampf(value, 0.0, settings.effect_resistance_cap)
+		else:
+			value = maxf(value, 0.0)
+	_stat_cache[stat] = value
+	return value
+
+
+func _invalidate() -> void:
+	_stat_cache.clear()
 
 
 ## Investe um ponto num atributo (PRG-011). Falha sem mudar nada se não houver ponto ou o
@@ -86,6 +102,7 @@ func invest(attribute: StringName) -> bool:
 		return false
 	_attributes[attribute] += 1
 	unspent_points -= 1
+	_invalidate()
 	changed.emit()
 	return true
 
@@ -139,23 +156,24 @@ func _formula(stat: StringName) -> float:
 func _apply(stat: StringName, base: float) -> float:
 	var flat := 0.0
 	var percent := 0.0
-	for modifier: StatModifier in _active_modifiers():
-		if modifier.stat != stat:
-			continue
-		if modifier.mode == StatModifier.Mode.FLAT:
-			flat += modifier.value
-		else:
-			percent += modifier.value
+	for list: Array in _modifier_lists():
+		for modifier: StatModifier in list:
+			if modifier.stat != stat:
+				continue
+			if modifier.mode == StatModifier.Mode.FLAT:
+				flat += modifier.value
+			else:
+				percent += modifier.value
 	return (base + flat) * (1.0 + percent)
 
 
-func _active_modifiers() -> Array[StatModifier]:
-	var result: Array[StatModifier] = []
-	for source: String in _sources:
-		result.append_array(_sources[source])
+## As listas de modificadores ativas (fontes e efeitos), sem copiar os modificadores.
+func _modifier_lists() -> Array[Array]:
+	var lists: Array[Array] = []
+	lists.assign(_sources.values())
 	for effect: Dictionary in _effects:
-		result.append_array(effect["modifiers"])
-	return result
+		lists.append(effect["modifiers"])
+	return lists
 
 
 # --- Modificadores e efeitos --------------------------------------------------------------
@@ -166,6 +184,7 @@ func set_source_modifiers(source: String, modifiers: Array[StatModifier]) -> voi
 		_sources.erase(source)
 	else:
 		_sources[source] = modifiers.duplicate()
+	_invalidate()
 	_clamp_pools()
 	changed.emit()
 
@@ -178,6 +197,7 @@ func add_effect(source: String, modifiers: Array[StatModifier], duration: float,
 	remove_effect(source)
 	var effective := duration * (1.0 - get_stat(&"effect_resistance")) if negative else duration
 	_effects.append({"source": source, "modifiers": modifiers.duplicate(), "expires_at": _now + effective, "negative": negative})
+	_invalidate()
 	_clamp_pools()
 	changed.emit()
 
@@ -186,6 +206,7 @@ func remove_effect(source: String) -> bool:
 	for index: int in _effects.size():
 		if _effects[index]["source"] == source:
 			_effects.remove_at(index)
+			_invalidate()
 			_clamp_pools()
 			changed.emit()
 			return true
@@ -253,6 +274,7 @@ func advance_time(from_seconds: float, to_seconds: float) -> void:
 			remaining.append(effect)
 	_effects = remaining
 	if _effects.size() != before:
+		_invalidate()
 		_clamp_pools()
 	if _effects.size() != before or elapsed > 0.0:
 		changed.emit()
@@ -337,6 +359,7 @@ func load_save_data(data: Dictionary) -> Error:
 		for modifier: Dictionary in entry["modifiers"]:
 			modifiers.append(StatModifier.from_save_data(modifier))
 		_effects.append({"source": entry["source"], "modifiers": modifiers, "expires_at": float(entry["expires_at"]), "negative": entry["negative"]})
+	_invalidate()
 	_clamp_pools()
 	changed.emit()
 	return OK

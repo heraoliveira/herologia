@@ -42,6 +42,28 @@ static func sheet_frame(group: String, sheet: String, variant: int) -> Frame:
 	return frame
 
 
+## Folha de um ator (personagem, criatura): uma linha por direção (Direction8) e os quadros de
+## caminhada. Monta as animações e devolve o deslocamento que põe a âncora (pés) no ponto de chão.
+class ActorArt:
+	var frames: SpriteFrames
+	## Deslocamento do sprite (não centralizado): a âncora do quadro fica na origem do nó.
+	var offset: Vector2
+	var frame_size: Vector2
+
+
+static func actor(name: String) -> ActorArt:
+	var meta := _meta("characters", name)
+	var texture := load("%s/characters/%s.png" % [ROOT, name]) as Texture2D
+	if meta.is_empty() or texture == null:
+		push_error("GeneratedArt: ator '%s' sem arte" % name)
+		return null
+	var art := ActorArt.new()
+	art.frame_size = SaveCodec.data_to_vector2(meta["frame_size"] as Array)
+	art.frames = SpriteSheetFrames.build(texture, Vector2i(art.frame_size), int(meta["walk_frames"]), float(meta["walk_fps"]))
+	art.offset = -SaveCodec.data_to_vector2(meta["anchor"] as Array)
+	return art
+
+
 ## Devolve `null` (com erro no log) se a arte ou os metadados estiverem ausentes ou inválidos.
 static func building(art_name: String, rotation: int) -> BuildingArt:
 	var variant := "r%d" % posmod(rotation, 4)

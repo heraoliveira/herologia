@@ -3,6 +3,7 @@ extends ElevationBody
 ## Personagem do jogador: movimento livre em 8 direções (MOV-001 a MOV-003) e mira.
 
 const SAVE_KEY := "player"
+const ART_NAME := "player"
 const SAVE_VERSION := 2
 ## Distância da mira pelo analógico, em pixels.
 const STICK_AIM_DISTANCE := 56.0
@@ -18,8 +19,7 @@ var aim_locked: bool = false
 
 func _ready() -> void:
 	super._ready()
-	sprite.sprite_frames = SpriteSheetFrames.build(load("res://assets/prototype/character.png") as Texture2D, Vector2i(16, 28), 4, 8.0)
-	sprite.play(&"idle_2")
+	apply_actor_art(ART_NAME)
 	GameSession.register_saveable(SAVE_KEY, self)
 
 
@@ -43,7 +43,9 @@ func _physics_process(delta: float) -> void:
 func _ground_speed(input: Vector2, delta: float) -> float:
 	var stats := GameSession.character
 	var multiplier := stats.get_stat(&"move_speed") if stats != null else 1.0
-	var running := input_enabled and not input.is_zero_approx() and InputRouter.is_held(&"sprint")
+	# Parado contra uma parede não gasta Vigor: só corre quem se moveu no último quadro.
+	var moving := not input.is_zero_approx() and (get_real_velocity().length_squared() > 1.0 or velocity.is_zero_approx())
+	var running := input_enabled and moving and InputRouter.is_held(&"sprint")
 	if running and stats != null:
 		running = stats.drain(CharacterStats.Pool.VIGOR, stats.settings.sprint_vigor_per_second * delta)
 	return (movement.run_speed if running else movement.walk_speed) * multiplier

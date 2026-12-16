@@ -29,6 +29,8 @@ GOLD = [(96, 62, 26), (150, 104, 38), (206, 160, 60), (246, 214, 120)]
 GEM = [(28, 52, 86), (40, 96, 140), (78, 156, 196), (170, 226, 240)]
 LEATHER = [(56, 34, 26), (90, 56, 38), (128, 84, 54), (166, 116, 76)]
 FIBER = [(70, 80, 34), (112, 122, 48), (160, 164, 72), (206, 202, 116)]
+BERRY = [(74, 16, 40), (132, 28, 52), (196, 52, 70), (244, 120, 120)]
+MINT = [(22, 70, 58), (38, 114, 84), (72, 160, 104), (150, 214, 150)]
 
 
 def blank(width: int, height: int) -> np.ndarray:
@@ -119,6 +121,38 @@ def branch_pile(full: bool):
     return finish(image, mask, style.BARK[0], (16, 20))
 
 
+def berry_bush(full: bool):
+    """Arbusto baixo; cheio, com cachos de frutinhas vermelhas por cima."""
+    width, height = 28, 24
+    image, mask = blank(width, height), np.zeros((height, width), dtype=bool)
+    clumps = [((10, 15), (7, 6)), ((18, 15), (7, 6)), ((14, 10), (7, 6))] if full else [((11, 17), (5.5, 4.5)), ((17, 17), (5, 4))]
+    for index, (center, radii) in enumerate(sorted(clumps, key=lambda c: c[0][1])):
+        ellipsoid(image, mask, center, radii, style.LEAF, 41 + index)
+    if full:
+        rng = random.Random(9)
+        for _ in range(9):
+            x, y = rng.uniform(6, 22), rng.uniform(7, 17)
+            if mask[int(y), int(x)]:
+                ellipsoid(image, mask, (x, y), (1.6, 1.5), BERRY, int(x * 7 + y), flat_bottom=False)
+    return finish(image, mask, style.LEAF[0], (14, 20))
+
+
+def herb_patch(full: bool):
+    """Moita de hortelã: folhas em leque saindo do chão; colhida, só os talos curtos."""
+    width, height = 24, 22
+    image, mask = blank(width, height), np.zeros((height, width), dtype=bool)
+    stems = [(-0.9, 9), (-0.45, 11), (0.0, 12), (0.45, 11), (0.9, 9)] if full else [(-0.6, 4), (0.0, 5), (0.6, 4)]
+    base = (12.0, 18.0)
+    for angle, length in stems:
+        end = (base[0] + math.sin(angle) * length, base[1] - math.cos(angle) * length)
+        stick(image, mask, base, end, MINT[:3], 0.8)
+        if full:
+            ellipsoid(image, mask, end, (2.6, 1.9), MINT, int(angle * 10 + 50), flat_bottom=False)
+            mid = ((base[0] + end[0]) / 2, (base[1] + end[1]) / 2)
+            ellipsoid(image, mask, mid, (1.9, 1.4), MINT, int(angle * 10 + 60), flat_bottom=False)
+    return finish(image, mask, MINT[0], (12, 19))
+
+
 def ground_pile():
     width, height = 16, 16
     image, mask = blank(width, height), np.zeros((height, width), dtype=bool)
@@ -144,6 +178,8 @@ ICONS = {
     "fiber": lambda i, m: [stick(i, m, (4 + k, 13), (7 + 2 * k, 3), FIBER, 0.8) for k in range(4)],
     "stone_pickaxe": lambda i, m: (stick(i, m, (4, 13), (11, 4), style.PLANK, 1.1), ellipsoid(i, m, (10, 4.5), (5, 2.2), style.STONE, 4, False)),
     "leather_cap": lambda i, m: (ellipsoid(i, m, (8, 9), (6, 5), LEATHER, 5), stick(i, m, (2.5, 10), (13.5, 10), LEATHER, 0.9)),
+    "berry": lambda i, m: [ellipsoid(i, m, c, (2.6, 2.6), BERRY, k, False) for k, c in enumerate([(6, 10), (10, 9), (8, 6), (11, 12.5)])],
+    "mint_leaf": lambda i, m: (stick(i, m, (4, 13), (8, 8), MINT[:3], 0.7), ellipsoid(i, m, (9.5, 6.5), (4.8, 3.2), MINT, 8, False)),
     "travel_charm": lambda i, m: (stick(i, m, (4, 3), (8, 9), GOLD, 0.6), stick(i, m, (12, 3), (8, 9), GOLD, 0.6), ellipsoid(i, m, (8, 11), (3, 3), GEM, 6, False)),
 }
 
@@ -151,6 +187,8 @@ ICONS = {
 def main() -> None:
     save_sheet(ROOT / "resources", "stone_node", [stone_node(True), stone_node(False)], (16, 24))
     save_sheet(ROOT / "resources", "branch_pile", [branch_pile(True), branch_pile(False)], (16, 20))
+    save_sheet(ROOT / "resources", "berry_bush", [berry_bush(True), berry_bush(False)], (14, 20))
+    save_sheet(ROOT / "resources", "herb_patch", [herb_patch(True), herb_patch(False)], (12, 19))
     save_sheet(ROOT / "items", "ground_pile", [ground_pile()], (8, 14))
     (ROOT / "items" / "icons").mkdir(parents=True, exist_ok=True)
     for name, draw in ICONS.items():
