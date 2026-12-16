@@ -18,9 +18,9 @@ var stat: Callable
 var untouchable: Callable = func() -> bool: return false
 
 
-func _init(combatant_id: String, combatant_side: Side, resource_pools: ResourcePools, position_of: Callable, stat_of: Callable) -> void:
+func _init(combatant_id: String, combatant_side: int, resource_pools: ResourcePools, position_of: Callable, stat_of: Callable) -> void:
 	id = combatant_id
-	side = combatant_side
+	side = combatant_side as Side
 	pools = resource_pools
 	position = position_of
 	stat = stat_of
