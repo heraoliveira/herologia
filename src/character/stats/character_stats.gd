@@ -14,12 +14,8 @@ enum Pool { LIFE, VIGOR, ENERGY }
 
 const SAVE_KEY := "character"
 const SAVE_VERSION := 1
-const ATTRIBUTES: Array[StringName] = [&"strength", &"agility", &"vitality", &"intelligence", &"spirit"]
-const DERIVED: Array[StringName] = [
-	&"life_max", &"vigor_max", &"energy_max", &"life_regen", &"vigor_regen", &"energy_regen",
-	&"move_speed", &"gather_speed", &"heavy_gather_speed", &"physical_power", &"magic_power",
-	&"craft_speed", &"capture_bonus", &"affinity_gain", &"effect_resistance", &"defense",
-]
+const ATTRIBUTES: Array[StringName] = StatIds.ATTRIBUTES
+const DERIVED: Array[StringName] = StatIds.DERIVED
 const RESOURCE_KEYS: Array[String] = ResourcePools.KEYS
 const RESOURCE_MAX: Array[StringName] = [&"life_max", &"vigor_max", &"energy_max"]
 const RESOURCE_REGEN: Array[StringName] = [&"life_regen", &"vigor_regen", &"energy_regen"]
@@ -41,7 +37,7 @@ var _stat_cache: Dictionary[StringName, float] = {}
 
 ## Se `stat` é um atributo ou um valor derivado (alvos válidos de modificadores, PRG-010).
 static func is_stat(stat: StringName) -> bool:
-	return stat in ATTRIBUTES or stat in DERIVED
+	return StatIds.is_stat(stat)
 
 
 func _init(character_settings: CharacterSettings) -> void:

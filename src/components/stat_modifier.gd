@@ -5,7 +5,7 @@ extends Resource
 
 enum Mode { FLAT, PERCENT }
 
-## ID da estatística alvo (ver CharacterStats.is_stat).
+## ID da estatística alvo (ver StatIds).
 @export var stat: StringName = &""
 @export var mode: Mode = Mode.FLAT
 @export var value: float = 0.0
@@ -27,7 +27,7 @@ static func is_valid_save_data(data: Variant) -> bool:
 	if not data is Dictionary:
 		return false
 	var entry := data as Dictionary
-	return entry.get("stat") is String and CharacterStats.is_stat(StringName(entry["stat"])) \
+	return entry.get("stat") is String and StatIds.is_stat(StringName(entry["stat"])) \
 		and entry.get("mode") in ["flat", "percent"] and SaveCodec.is_number(entry.get("value"))
 
 

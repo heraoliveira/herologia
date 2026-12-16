@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://src/combat/combat_settings.gd" id="1"]
 [ext_resource type="Script" path="res://src/combat/affinity_matchup.gd" id="2"]
-[ext_resource type="Script" path="res://src/character/stats/stat_modifier.gd" id="3"]
+[ext_resource type="Script" path="res://src/components/stat_modifier.gd" id="3"]
 
 [sub_resource type="Resource" id="m0"]
 script = ExtResource("2")

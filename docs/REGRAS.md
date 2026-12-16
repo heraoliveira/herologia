@@ -28,6 +28,8 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 **F2 (15/12/2026):** consumíveis (INV-008) e baús (INV-009) entraram como propostas do projeto (P-35 e P-36), aguardando a aprovação da direção. Os atalhos do inventário mudaram para caber "usar" e as páginas (ver ACE-008).
 
+**F3 (16/12/2026):** o protótipo do loop trouxe obras com materiais (CON-009, CON-010), combate básico (CMB-009, CMB-010, CMB-006 especificado), vínculo e criaturas da equipe (CRI-012, CRI-013), fabricação (PRD-004) e missões (MUN-010, INV-006). As decisões novas são propostas do projeto (P-37 a P-44), aguardando a direção.
+
 ## Prefixos
 
 | Prefixo | Domínio | Prefixo | Domínio |
@@ -151,6 +153,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### CMB-003 · Componentes compartilhados
 **Estado:** Definido · **Origem:** §2.2
 - **Regra:** jogador, inimigos e criaturas usam os mesmos componentes de vida, vigor, efeitos e habilidades, sem herdar de uma classe de personagem comum.
+- **Implementação (F3):** `ResourcePools` (Vida, Vigor, Energia), `ModifierSet` (fontes e efeitos), `AttackDefinition`/`AttackRunner` (golpes e recargas) e `Combatant` (participante do combate) são usados pelo personagem, pelas criaturas vinculadas e pelas selvagens.
 
 ### CMB-004 · Habilidades com recarga
 **Estado:** Definido · **Origem:** §2.2
@@ -163,6 +166,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### CMB-006 · Derrota do jogador
 **Estado:** Definido (P-15 e P-26)
 - **Regra:** no nível padrão, o jogador reaparece no último ponto de descanso, mantém inventário e equipamento, perde parte da durabilidade do equipado (10%, provisório) e recebe "Exausto" por um tempo. As criaturas da equipe voltam exaustas à base. Outros níveis de penalidade vêm da configuração de dificuldade.
+- **Especificação do protótipo (Proposto, P-39, F3):** o ponto de descanso é a cama ou fogueira pronta em que o jogador descansou por último (interagir com ela); sem nenhuma, o começo da região. A perda é 10% da durabilidade **máxima** de cada item equipado, arredondada para cima, no mínimo 1. "Exausto" é um efeito negativo em dados (`config.combat`: −20% de velocidade e −25% de poder físico por 120 s, reduzido pela resistência da Vitalidade, PRG-010). Recursos voltam cheios. No protótipo, sem estrutura que abrigue criaturas, a equipe fica descansando ao lado do jogador (CRI-007) em vez de voltar à base.
 
 ### CMB-007 · Afinidades como dados genéricos
 **Estado:** Definido (PD-04 e P-30); listas iniciais em dados, provisórias até o balanceamento
@@ -173,8 +177,22 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### CMB-008 · Custos de Vigor
 **Estado:** Definido (especificação do projeto, autorizada pela direção, 02/12/2026); números provisórios em dados
 - **Regra:** correr gasta Vigor por segundo (10/s); esquivar (20), bloquear (10 por golpe) e atacar carregado (25) gastam Vigor por ação. Sem Vigor, o personagem anda; uma ação sem Vigor suficiente não acontece (CMB-002). Depois de gastar Vigor, a regeneração espera um atraso curto (1 s).
-- **Fases:** correr está implementado na F2; esquiva, bloqueio e ataque carregado usam estes custos quando entrarem (F3 e F4).
+- **Fases:** correr está implementado na F2 e esquivar na F3; bloqueio e ataque carregado usam estes custos quando entrarem (F4).
 - **Validação:** `test_sprint_drains_vigor_and_regeneration_waits_the_delay`.
+
+
+### CMB-009 · Inimigos e criaturas selvagens no protótipo
+**Estado:** Proposto (P-37, F3); números provisórios em dados
+- **Regra:** cada criatura selvagem nasce de um ponto de surgimento da região (espécie, célula, tempo de volta). A espécie define em dados Vida, defesa, poder, golpe, velocidade, temperamento (passiva, tímida ou hostil), raio de alerta, distância máxima de perseguição e o que deixa ao ser derrotada. Passiva vaga perto de casa; tímida foge de quem chega perto ou a ataca; hostil persegue quem entra no raio de alerta e volta para casa se for longe demais. Atingida, qualquer uma fica alerta por um tempo.
+- **Derrota e volta:** derrotada, o que ela deixa cai num monte onde estava (COL-005), a equipe ganha experiência (CRI-001) e ela volta ao ponto dela depois do tempo de surgimento, pelo relógio do mundo (TMP-005). Vinculada ou fugida, também volta depois desse tempo (outra criatura da espécie).
+- **Save:** a Vida de quem está ferida e o instante de volta de quem está ausente são salvos (`fauna`); a posição não: ao carregar, cada uma volta ao seu ponto.
+- **Validação:** `test_wild_creature_returns_on_the_clock`, `test_defeating_a_wild_creature`.
+
+### CMB-010 · Acerto, golpes e esquiva
+**Estado:** Proposto (P-38, F3); tempos provisórios em dados
+- **Regra:** o acerto é pela forma lógica no ponto de chão (GER-001, VIS-002): distância e ângulo em células, nunca pelo desenho. Golpes só acertam no mesmo nível lógico, ou passando por uma rampa (VIS-003). Cada golpe tem preparo, golpe ativo e recuperação em dados; acerta uma vez, no fim do preparo. Não há dano entre aliados (jogador e criaturas da equipe).
+- **Jogador:** ataque da arma equipada (ou desarmado, se não houver ou se estiver quebrada, INV-005), uma habilidade em área com custo de Energia e recarga (CMB-004) e esquiva com custo de Vigor (CMB-008), deslocamento e invulnerabilidade curtos, em dados.
+- **Validação:** `tests/unit/combat/test_combat.gd`.
 
 ---
 
@@ -245,7 +263,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### INV-006 · Itens de missão
 **Estado:** Definido (P-08)
 - **Regra:** itens de missão ficam numa aba própria, não ocupam espaços e não podem ser vendidos nem descartados.
-- **Fase:** implementada na F3, junto do sistema de missões (decisão da direção, 02/12/2026). Até lá não existe item de missão nos dados.
+- **Fase:** implementada na F3, junto do sistema de missões (decisão da direção, 02/12/2026): os itens de missão ficam com as missões (MUN-010), não ocupam espaços e não podem ser largados nem guardados em baús.
 
 ### INV-007 · Transferência para armazenamento
 **Estado:** Definido · **Origem:** §2.4
@@ -319,7 +337,20 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### CRI-011 · Comandos à criatura companheira
 **Estado:** Definido (P-34, nasceu na F1, aprovado em 02/12/2026); distâncias provisórias e, na F3, em dados
 - **Regra:** a criatura que acompanha o jogador segue-o; mandada a um ponto, vai até ele pela malha de navegação e espera lá. Ela volta a seguir quando o jogador se afasta mais que a distância em que estava quando ela chegou, somada a uma margem (no protótipo: pelo menos 220 px, margem de 120 px).
-- **Dívida conhecida:** no protótipo as distâncias são constantes de `CompanionCreature`; o modo (seguir ou esperar) não entra no save, e a criatura carregada volta a seguir.
+- **F3:** as distâncias estão em dados (`config.creatures`) e o comando (esperar num ponto, com a distância de volta) é salvo com a equipe; ao carregar, ela continua esperando onde estava.
+
+
+### CRI-012 · Vínculo no protótipo
+**Estado:** Proposto (P-40, F3); números provisórios em dados
+- **Regra:** chance = mín(teto, base da espécie × (1 + peso × Vida perdida/Vida máxima) + bônus do dispositivo + bônus de captura do Espírito) (CRI-002, PRG-008). Teto 95%; peso 2. A corda de vínculo é um dispositivo (item consumível próprio, fabricado na bancada), gasto em toda tentativa (CRI-003). Na falha, a criatura foge (sai do mundo até voltar ao ponto dela) com a chance de fuga da espécie, ou resiste. O jogador lança a corda na criatura selvagem mais próxima, no alcance (2,5 células) e no mesmo nível; se não houver alvo ou corda, nada é gasto.
+- **Vinculada:** vira uma criatura do jogador (CRI-001), de nível 1, com números individuais sorteados (±10% de Vida, poder e defesa); entra na equipe se houver lugar, senão fica na base (CRI-005).
+- **Validação:** `test_bind_chance_is_monotonic_and_capped`, `test_failed_binding_resists_or_flees`, `test_binding_spends_the_device_and_adds_the_creature`.
+
+### CRI-013 · Criatura da equipe no mundo
+**Estado:** Proposto (P-41, F3)
+- **Regra:** cada criatura da equipe aparece no mundo como companheira: segue o jogador, obedece ao comando de ir e esperar (CRI-011) e luta contra criaturas hostis perto dele com o golpe da espécie. Usa os mesmos componentes do jogador (CMB-003). Derrotada, descansa: segue de longe, translúcida, sem lutar nem ser atingida, até recuperar metade da Vida (CRI-007).
+- **Experiência:** cada criatura da equipe que não está descansando ganha a experiência da espécie derrotada (CRI-001). Por nível, Vida, poder e defesa crescem 10% (provisório).
+- **Migração:** a criatura de cena da F1/F2 vira uma criatura vinculada de verdade (formato 3, PER-002).
 
 ---
 
@@ -383,6 +414,18 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 **Estado:** Definido · **Origem:** §3.1
 - **Regra:** a construção pede materiais a um provedor (inventário pessoal ou depósitos), sem acessar o inventário diretamente (GER-004).
 
+
+### CON-009 · Obra no protótipo
+**Estado:** Proposto (P-42, F3); custos e tempos provisórios em dados
+- **Regra:** posicionar cria a estrutura **Planejada**: ela reserva a área na grade, aparece translúcida e não bloqueia o movimento nem a navegação. O jogador entrega materiais interagindo com ela; eles saem do provedor (CON-008): o inventário do jogador e, depois, os baús prontos da base, em ordem de ID. A entrega é parcial: o que houver entra e o resto fica faltando. Com tudo entregue, a área é conferida de novo (CON-007): com alguém ou itens em cima, a obra espera, sem perder o entregue. Liberada, passa a **Em construção** e fica **Pronta** depois do tempo de obra da estrutura, pelo relógio do mundo (TMP-005), mesmo com o jogador longe. Só estruturas prontas funcionam (CON-005): o baú guarda itens, a bancada fabrica, cama e fogueira são ponto de descanso, a fogueira ilumina.
+- **Desfazer:** cancelar uma obra não pronta devolve tudo o que foi entregue; demolir uma pronta devolve metade do custo de cada material, para baixo (`config.construction`). A devolução entra no inventário; o que não couber, e o que a estrutura guardava, cai num monte na célula dela (COL-004, INV-009).
+- **Estrutura sem custo:** fica pronta ao ser posicionada.
+- **Validação:** `tests/unit/base/test_construction.gd`.
+
+### CON-010 · Estruturas existentes
+**Estado:** Proposto (P-42, F3)
+- **Regra:** as estruturas iniciais da região e as de saves anteriores à F3 entram prontas, sem custo retroativo. O estado da obra só aparece no save das que não estão prontas.
+
 ---
 
 ## PRD · Produção e economia da base
@@ -399,6 +442,13 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 ### PRD-003 · Armazenamento com capacidade
 **Estado:** Definido (§2.7 E e §2.6); capacidade por estrutura Pendente (PD-05)
 - **Regra:** depósitos têm capacidade própria, ampliável por melhorias e talentos. Produção sem espaço para o resultado pausa em vez de descartar.
+
+
+### PRD-004 · Fabricação manual
+**Estado:** Proposto (P-43, F3); receitas provisórias em dados
+- **Regra:** numa bancada pronta, o jogador fabrica receitas de dados (PRD-001). Os ingredientes saem do mesmo provedor das obras (inventário e baús prontos, CON-008); a fabricação tira todos ou nenhum. No protótipo ela é imediata. O resultado entra no inventário; o que não couber cai na célula do jogador (COL-004). Receitas só usam ingredientes sem estado próprio; um resultado com estado sai um por vez.
+- **Reparo (INV-005):** ainda não existe; no protótipo, uma ferramenta quebrada é substituída por outra fabricada na bancada (a picareta de pedra tem receita). O reparo entra com a base completa (F6).
+- **Validação:** `test_crafting_takes_everything_or_nothing`.
 
 ---
 
@@ -518,6 +568,14 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 - **Regra:** cada região é carregável de forma independente, com dados próprios, para a primeira versão não limitar a expansão. Escalas: o protótipo tem uma região pequena (dois níveis de elevação, um bioma, 3 a 5 espécies); a primeira versão jogável, duas regiões conectadas e de biomas contrastantes (6 a 10 espécies cada, recursos próprios, um ponto de interesse principal e locais para base); o jogo completo cresce por arco, e cada tradição nova traz pelo menos uma região. Os números são provisórios.
 - **Implementação:** regiões são definições (`data/regions/`, `RegionDefinition`): tamanho, chão, níveis, rampas, objetos fixos, recursos posicionados, estruturas iniciais e pontos de partida. O que muda em jogo fica em `RegionState`, salvo por região. A região do protótipo produz o mesmo terreno da F1 (teste de regressão). Na F2 há uma região por partida; transições entram com a segunda região.
 - **Montagem:** a `GameSession` monta o terreno lógico, a grade de construção e as estruturas iniciais da região, sem depender de cena (GER-001). As estruturas iniciais e os itens iniciais (`data/config/new_game.tres`) fazem parte da partida nova; itens iniciais que não caberiam no inventário são recusados nos dados (GER-007, INV-003).
+
+
+### MUN-010 · Missões mínimas
+**Estado:** Proposto (P-44, F3)
+- **Regra:** missões são dados: objetivos com tipo (coletar, construir, fabricar, derrotar, vincular, entregar), alvo (vazio aceita qualquer espécie) e quantidade; recompensas; e a missão seguinte da cadeia. Os objetivos avançam só por acontecimentos do jogo emitidos pelo `EventBus` (MUN-004): coletado, obra pronta, fabricado, criatura derrotada, criatura vinculada. Só acontecimentos depois de a missão começar contam. Ao concluir, a recompensa entra no inventário (o excedente cai no chão) e a seguinte começa.
+- **Itens de missão (INV-006):** ficam com as missões, fora dos espaços; um objetivo pode dar um item de missão a cada avanço; "entregar" consome os itens de missão ao concluir.
+- **Protótipo:** três missões de tutorial em cadeia (Primeiros passos, Mãos à obra, Rastro estranho).
+- **Validação:** `tests/unit/quests/test_quests.gd`, `test_gathering_and_construction_advance_the_quest`.
 
 ---
 

@@ -22,12 +22,12 @@ hud.night,Noite,Night
 hud.elevation,Nível %d,Level %d
 hud.mode.explore,Explorar,Explore
 hud.mode.build,Construir: %s,Build: %s
-hud.help.explore,"WASD mover · Shift correr · E coletar · I inventário · C criatura · B construir","WASD move · Shift run · E gather · I inventory · C creature · B build"
+hud.help.explore,"WASD mover · Shift correr · Clique atacar · Botão direito giro · Espaço esquivar · 1 corda de vínculo · E interagir · I inventário · C criatura · B construir","WASD move · Shift run · Click attack · Right click sweep · Space dodge · 1 binding cord · E interact · I inventory · C creature · B build"
 hud.help.build,"Clique posiciona · R gira · Q troca a estrutura · X remover · botão direito ou B sai","Click places · R rotates · Q next structure · X remove · right click or B exits"
 build.error.actor_in_the_way,Tem alguém no caminho,Someone is in the way
 build.error.items_on_ground,Há itens no chão aqui,There are items on the ground here
 hud.fps,FPS %d,FPS %d
-hud.help.explore_pad,"Analógico mover · L3 correr · A coletar · Y inventário · X criatura · R3 construir","Stick move · L3 run · A gather · Y inventory · X creature · R3 build"
+hud.help.explore_pad,"Analógico mover · L3 correr · RT atacar · LT giro · B esquivar · ↑ corda de vínculo · A interagir · Y inventário · X criatura · R3 construir","Stick move · L3 run · RT attack · LT sweep · B dodge · Up binding cord · A interact · Y inventory · X creature · R3 build"
 hud.help.build_pad,"A posiciona · RB gira · LB troca a estrutura · Y remover · B sai","A places · RB rotates · LB next structure · Y remove · B exits"
 hud.mode.remove,Remover estrutura,Remove structure
 build.remove.target,Remover esta estrutura,Remove this structure
@@ -171,4 +171,18 @@ quest.strange_trail.deliver,Junte os tufos estranhos,Gather the strange tufts
 quest.strange_trail.bind,Crie um vínculo com uma criatura,Bind a creature
 quest.completed,Missão concluída: %s,Quest completed: %s
 quest.started,Nova missão: %s,New quest: %s
-
+combat.cooldown,Giro em recarga (%d s),Sweep on cooldown (%d s)
+combat.no_energy,Sem Energia,Not enough Energy
+combat.defeated,Você foi derrotado e acordou no ponto de descanso,You were defeated and woke up at your rest point
+rest.set,Ponto de descanso definido,Rest point set
+craft.title,Bancada,Workbench
+craft.hint,Enter/A fabrica · Esc/B fecha,Enter/A crafts · Esc/B closes
+craft.mark.ready,✓,✓
+craft.mark.missing,✗,✗
+hud.cost,Custo: %s,Cost: %s
+hud.team,Equipe: %s,Team: %s
+hud.team.resting,%s (descansando),%s (resting)
+hud.quests,Missões,Quests
+hud.quest.objective,"  %s %d/%d","  %s %d/%d"
+hud.cooldown,Giro: %d s,Sweep: %d s
+inventory.quest_items,Itens de missão: %s,Quest items: %s

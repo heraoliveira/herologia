@@ -93,3 +93,23 @@ func test_strike_hits_enemies_only() -> void:
 	assert_eq(hits, ["selvagem"] as Array[String])
 	assert_eq(defeated, ["selvagem"] as Array[String])
 	assert_eq(service.strike("selvagem", _attack(10.0), Vector2.UP), [] as Array[String], "derrotada não ataca")
+
+
+# REGRA: CMB-004
+# REGRA: CMB-002
+# O golpe acerta uma vez, no fim do preparo; a recarga impede repetir; sem Energia não começa.
+func test_attack_runner_timing_costs_and_cooldown() -> void:
+	var sweep := registry.get_definition(&"attack.sweep") as AttackDefinition
+	var pools := ResourcePools.new(func(_pool: int) -> float: return 100.0, func(_pool: int) -> float: return 0.0)
+	var runner := AttackRunner.new()
+	assert_true(runner.start(sweep, pools))
+	assert_almost_eq(pools.get_value(ResourcePools.Pool.ENERGY), 100.0 - sweep.energy_cost, 0.001)
+	assert_null(runner.update(sweep.windup_seconds * 0.5))
+	assert_eq(runner.update(sweep.windup_seconds), sweep)
+	assert_null(runner.update(0.01), "acerta uma vez")
+	runner.update(sweep.total_seconds())
+	assert_false(runner.is_busy())
+	assert_false(runner.start(sweep, pools), "em recarga")
+	runner.update(sweep.cooldown_seconds)
+	pools.spend(ResourcePools.Pool.ENERGY, pools.get_value(ResourcePools.Pool.ENERGY))
+	assert_false(runner.start(sweep, pools), "sem Energia")

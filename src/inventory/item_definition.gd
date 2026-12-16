@@ -69,7 +69,7 @@ func _validate_fields() -> PackedStringArray:
 		problems.append("só dispositivos de vínculo têm bind_bonus")
 	for index: int in modifiers.size():
 		var modifier := modifiers[index]
-		if modifier == null or not CharacterStats.is_stat(modifier.stat):
+		if modifier == null or not StatIds.is_stat(modifier.stat):
 			problems.append("modifiers[%d]: estatística inexistente" % index)
 	problems.append_array(_validate_consumable())
 	return problems
@@ -94,7 +94,7 @@ func _validate_consumable() -> PackedStringArray:
 		problems.append("effect_modifiers e effect_seconds andam juntos (INV-008)")
 	for index: int in effect_modifiers.size():
 		var modifier := effect_modifiers[index]
-		if modifier == null or not CharacterStats.is_stat(modifier.stat):
+		if modifier == null or not StatIds.is_stat(modifier.stat):
 			problems.append("effect_modifiers[%d]: estatística inexistente" % index)
 	return problems
 

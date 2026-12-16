@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gg7ubiabf72a"
-path="res://.godot/imported/companion.png-0d26e4e81b035245256fcd926d357826.ctex"
+uid="uid://dyj7cr4p4lmmh"
+path="res://.godot/imported/moss_hare.png-a4c99d0040ac6dc0190916c4d3940824.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/generated/characters/companion.png"
-dest_files=["res://.godot/imported/companion.png-0d26e4e81b035245256fcd926d357826.ctex"]
+source_file="res://assets/generated/characters/moss_hare.png"
+dest_files=["res://.godot/imported/moss_hare.png-a4c99d0040ac6dc0190916c4d3940824.ctex"]
 
 [params]
 

@@ -27,7 +27,7 @@ func _validate_fields() -> PackedStringArray:
 		if matchups[index] == null or matchups[index].attacker == &"" or matchups[index].defender == &"":
 			problems.append("matchups[%d] vazio" % index)
 	for index: int in exhausted_modifiers.size():
-		if exhausted_modifiers[index] == null or not CharacterStats.is_stat(exhausted_modifiers[index].stat):
+		if exhausted_modifiers[index] == null or not StatIds.is_stat(exhausted_modifiers[index].stat):
 			problems.append("exhausted_modifiers[%d] inválido" % index)
 	return problems
 
