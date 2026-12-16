@@ -18,8 +18,14 @@ var inventory: Inventory
 var equipment: Equipment
 var world_items: WorldItems
 var region: RegionState
+## Terreno lógico da região atual (MUN-009): níveis, rampas e células bloqueadas. A grade da
+## base e a interação o consultam; a cena só o desenha.
+var terrain: TerrainMap
 var gathering: GatheringService
 var save_store := SaveStore.new()
+## Células ocupadas por atores de cena (jogador, criaturas), para o posicionamento recusar a
+## área com alguém em cima (CON-002, P-33). Chave → Callable() -> Vector2i.
+var _actor_cells: Dictionary[String, Callable] = {}
 var active: bool = false
 
 ## Chave → objeto com `to_save_data()`, `validate_save_data(data)` e `load_save_data(data)`.
@@ -41,13 +47,19 @@ func start_new_game(source_registry: DefinitionRegistry = null) -> void:
 	equipment = Equipment.new(registry)
 	world_items = WorldItems.new(registry, inventory.settings)
 	region = RegionState.new(region_definition)
+	terrain = RegionBuilder.build_terrain(region_definition)
+	RegionBuilder.apply_resources(terrain, region_definition)
+	terrain.apply_to_grid(base.grid)
 	gathering = GatheringService.new(registry, region, inventory, world_items, clock, _gather_speed)
 	equipment.changed.connect(_apply_equipment_modifiers)
+	base.obstruction = _obstruction_at
 	clock.add_consumer(region)
 	clock.add_consumer(character)
 	var initial := NewGameState.modules(registry, clock.elapsed_seconds, InstanceId.generate)
+	var targets := _domain_saveables()
+	targets[BaseState.SAVE_KEY] = base
 	for key: String in initial:
-		var error: Error = _domain_saveables()[key].call("load_save_data", initial[key])
+		var error: Error = targets[key].call("load_save_data", initial[key])
 		assert(error == OK, "dados iniciais inválidos em '%s'" % key)
 	# Participantes de cena (jogador, criatura) continuam registrados: eles entram e saem
 	# do save pelo próprio ciclo de vida. Só os serviços de domínio são trocados.
@@ -73,6 +85,7 @@ func end_game() -> void:
 	equipment = null
 	world_items = null
 	region = null
+	terrain = null
 	gathering = null
 
 
@@ -89,6 +102,24 @@ func remove_building(instance_id: String) -> bool:
 		push_error("GameSession: o chão recusou o conteúdo de %s; nada mudou (%s)" % [instance_id, error_string(restored)])
 		return false
 	return base.remove(instance_id)
+
+
+## Registra um ator cuja célula a construção deve respeitar (o jogador, a criatura).
+func register_actor(key: String, cell_of: Callable) -> void:
+	_actor_cells[key] = cell_of
+
+
+func unregister_actor(key: String) -> void:
+	_actor_cells.erase(key)
+
+
+func _obstruction_at(cell: Vector2i) -> BuildGrid.PlacementError:
+	for key: String in _actor_cells:
+		if _actor_cells[key].call() == cell:
+			return BuildGrid.PlacementError.ACTOR_IN_THE_WAY
+	if not world_items.find_pile_at(region.region.id, cell).is_empty():
+		return BuildGrid.PlacementError.ITEMS_ON_GROUND
+	return BuildGrid.PlacementError.NONE
 
 
 func get_region_definition() -> RegionDefinition:
@@ -149,6 +180,8 @@ func apply_save_data(modules: Dictionary) -> Error:
 		if error != OK:
 			push_error("GameSession: '%s' falhou depois de validado" % key)
 			return error
+	if gathering != null:
+		gathering.reset_cooldown()
 	return OK
 
 

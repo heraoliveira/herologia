@@ -10,6 +10,10 @@ extends Node
 signal action_pressed(action: StringName)
 
 var contexts := InputContexts.new()
+## Contexto em que o evento sendo entregue foi acionado. Quem recebe `action_pressed` compara
+## com ele, e não com o contexto atual: um ouvinte que abre uma interface no meio da entrega
+## não faz outro ouvinte tratar a mesma ação como se fosse do contexto novo.
+var event_context: InputActions.Context = InputActions.Context.WORLD
 
 
 func _ready() -> void:
@@ -23,6 +27,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Encaminha um evento. Devolve se ele foi consumido.
 func route(event: InputEvent) -> bool:
+	event_context = contexts.current()
 	var actions := contexts.pressed_actions(event)
 	for action: StringName in actions:
 		action_pressed.emit(action)

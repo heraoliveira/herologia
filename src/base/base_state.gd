@@ -15,6 +15,9 @@ const SAVE_VERSION := 1
 const INVENTORY_SETTINGS_ID := &"config.inventory"
 
 var grid := BuildGrid.new()
+## Callable(cell: Vector2i) -> BuildGrid.PlacementError: o que ocupa a célula fora da grade
+## (atores, montes no chão). A sessão liga; sem ele, só a grade é conferida.
+var obstruction: Callable
 var _registry: DefinitionRegistry
 var _buildings: Dictionary[String, BuildingInstance] = {}
 
@@ -41,13 +44,28 @@ func preview_cells(definition_id: StringName, origin: Vector2i, rotation: int) -
 	return BuildGrid.footprint_cells(origin, definition.footprint, rotation)
 
 
+## Motivo de recusa da área (CON-002): primeiro a grade (limites, terreno, nível, ocupação), depois
+## o que está em cima dela (atores, montes no chão).
 func check_placement(definition_id: StringName, origin: Vector2i, rotation: int) -> BuildGrid.PlacementError:
-	return grid.check_cells(preview_cells(definition_id, origin, rotation))
+	var cells := preview_cells(definition_id, origin, rotation)
+	if cells.is_empty():
+		return BuildGrid.PlacementError.OUT_OF_BOUNDS
+	var error := grid.check_cells(cells)
+	if error != BuildGrid.PlacementError.NONE or not obstruction.is_valid():
+		return error
+	for cell: Vector2i in cells:
+		error = obstruction.call(cell)
+		if error != BuildGrid.PlacementError.NONE:
+			return error
+	return BuildGrid.PlacementError.NONE
 
 
 ## Posiciona uma estrutura. Nada muda se a área for recusada (GER-005).
 func place(definition_id: StringName, origin: Vector2i, rotation: int) -> PlacementResult:
 	var result := PlacementResult.new()
+	result.error = check_placement(definition_id, origin, rotation)
+	if result.error != BuildGrid.PlacementError.NONE:
+		return result
 	var cells := preview_cells(definition_id, origin, rotation)
 	var instance := BuildingInstance.new(InstanceId.generate(), definition_id, origin, rotation)
 	result.error = grid.occupy(cells, instance.id)

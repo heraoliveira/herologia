@@ -21,7 +21,11 @@ var _frame_size := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group(OcclusionFader.SUBJECT_GROUP)
-	movement = DataRegistry.get_definition(movement_id) as MovementSettings
+	# Ninguém fica preso dentro de uma estrutura: a construção recusa a célula do ator (P-33).
+	var actor_key := "actor:%d" % get_instance_id()
+	GameSession.register_actor(actor_key, func() -> Vector2i: return IsoMath.screen_to_cell(position))
+	tree_exiting.connect(GameSession.unregister_actor.bind(actor_key))
+	movement = GameSession.registry.get_definition(movement_id) as MovementSettings if GameSession.registry != null else null
 	if movement == null:
 		push_error("%s: definição '%s' ausente" % [name, movement_id])
 		movement = MovementSettings.new()

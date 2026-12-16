@@ -25,6 +25,7 @@ hud.mode.build,Construir: %s,Build: %s
 hud.help.explore,"WASD mover · Shift correr · E coletar · I inventário · C criatura · B construir","WASD move · Shift run · E gather · I inventory · C creature · B build"
 hud.help.build,"Clique posiciona · R gira · Q troca a estrutura · X remover · botão direito ou B sai","Click places · R rotates · Q next structure · X remove · right click or B exits"
 build.error.actor_in_the_way,Tem alguém no caminho,Someone is in the way
+build.error.items_on_ground,Há itens no chão aqui,There are items on the ground here
 hud.fps,FPS %d,FPS %d
 hud.help.explore_pad,"Analógico mover · L3 correr · A coletar · Y inventário · X criatura · R3 construir","Stick move · L3 run · A gather · Y inventory · X creature · R3 build"
 hud.help.build_pad,"A posiciona · RB gira · LB troca a estrutura · Y remover · B sai","A places · RB rotates · LB next structure · Y remove · B exits"

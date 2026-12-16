@@ -52,6 +52,12 @@ func _init(registry: DefinitionRegistry, region: RegionState, inventory: Invento
 	_speed_of = speed_of
 
 
+## Esquece o intervalo entre ações. Ele é estado de momento, fora do save: depois de carregar
+## uma partida (que pode voltar no tempo), a próxima ação já pode acontecer.
+func reset_cooldown() -> void:
+	_next_action_at = -INF
+
+
 func get_definition(placement_id: StringName) -> ResourceDefinition:
 	var placement := _region.region.get_resource_placement(placement_id)
 	return _registry.get_definition(placement.resource_id) as ResourceDefinition if placement != null else null

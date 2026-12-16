@@ -30,11 +30,9 @@ var _navigation_dirty: bool = false
 func _ready() -> void:
 	GameSession.start_new_game()
 	region = GameSession.get_region_definition()
-	terrain = RegionBuilder.build_terrain(region)
-	RegionBuilder.apply_resources(terrain, region)
+	terrain = GameSession.terrain
 	_setup_tiles()
 	_setup_cliffs()
-	terrain.apply_to_grid(GameSession.base.grid)
 	GameSession.base.building_added.connect(_on_building_added)
 	GameSession.base.building_removed.connect(_on_building_removed)
 	GameSession.base.buildings_reset.connect(_on_buildings_reset)
@@ -43,8 +41,7 @@ func _ready() -> void:
 	GameSession.world_items.pile_removed.connect(_on_pile_removed)
 	_spawn_props()
 	_spawn_resources()
-	for building: RegionBuilding in region.buildings:
-		GameSession.base.place(building.building_id, building.origin, building.rotation)
+	_on_buildings_reset()
 	player.terrain = terrain
 	player.region_id = region.id
 	player.position = IsoMath.cell_to_screen(region.player_start)

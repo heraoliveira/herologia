@@ -14,10 +14,6 @@ func before_each() -> void:
 	registry.load_directory(DataRegistryPaths.DATA_ROOT)
 	session = add_child_autofree(SessionScript.new())
 	session.start_new_game(registry)
-	var region: RegionDefinition = session.get_region_definition()
-	var terrain := RegionBuilder.build_terrain(region)
-	RegionBuilder.apply_resources(terrain, region)
-	terrain.apply_to_grid(session.base.grid)
 
 
 func _fixture(version: int) -> String:

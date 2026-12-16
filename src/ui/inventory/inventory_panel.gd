@@ -140,7 +140,7 @@ func close() -> void:
 
 ## Ações do contexto modal que chegam pelo roteador (as de navegação são do foco).
 func _on_action(action: StringName) -> void:
-	if not visible or not InputRouter.contexts.is_top(self):
+	if not visible or not InputRouter.contexts.is_top(self) or InputRouter.event_context != InputActions.Context.MODAL:
 		return
 	match action:
 		&"inventory_toggle":

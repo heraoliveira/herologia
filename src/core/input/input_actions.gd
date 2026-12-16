@@ -32,8 +32,27 @@ const BUILD_ACTIONS: Array[StringName] = [&"build_toggle", &"build_rotate", &"bu
 const MODAL_ACTIONS: Array[StringName] = [&"inventory_toggle", &"inventory_drop", &"inventory_use", &"inventory_page_prev", &"inventory_page_next", &"ui_cancel"]
 
 
+## Ações de cada contexto, montadas uma vez (são consultadas a cada evento e a cada quadro).
+static var _actions_cache: Dictionary = {}
+static var _allowed_cache: Dictionary = {}
+
+
 ## Ações que valem em cada contexto, em ordem (movimento e mira valem no mundo e na construção).
+## A lista devolvida é compartilhada: não a altere.
 static func actions_for(context: Context) -> Array[StringName]:
+	if not _actions_cache.has(context):
+		_build_cache(context)
+	return _actions_cache[context]
+
+
+## Se a ação vale no contexto (consulta sem alocação).
+static func allows(context: Context, action: StringName) -> bool:
+	if not _allowed_cache.has(context):
+		_build_cache(context)
+	return (_allowed_cache[context] as Dictionary).has(action)
+
+
+static func _build_cache(context: Context) -> void:
 	var actions: Array[StringName] = []
 	match context:
 		Context.WORLD:
@@ -44,13 +63,15 @@ static func actions_for(context: Context) -> Array[StringName]:
 			actions.append_array(BUILD_ACTIONS)
 		Context.MODAL:
 			actions.append_array(MODAL_ACTIONS)
-	if debug_tools_enabled():
-		return actions
+	var debug := debug_tools_enabled()
 	var public: Array[StringName] = []
+	var allowed := {}
 	for action: StringName in actions:
-		if not action in DEBUG_ACTIONS:
+		if debug or not action in DEBUG_ACTIONS:
 			public.append(action)
-	return public
+			allowed[action] = true
+	_actions_cache[context] = public
+	_allowed_cache[context] = allowed
 
 
 ## Ação → lista de eventos padrão.

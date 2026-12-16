@@ -10,6 +10,10 @@ enum PlacementError {
 	TERRAIN_BLOCKED,
 	UNEVEN_ELEVATION,
 	OCCUPIED,
+	## Personagem ou criatura em cima da área (CON-002, P-33).
+	ACTOR_IN_THE_WAY,
+	## Monte de itens no chão na área: ficaria embaixo da estrutura (CON-002, COL-006).
+	ITEMS_ON_GROUND,
 }
 
 ## Chaves de tradução do motivo de recusa, para a prévia mostrar ao jogador (CON-002).
@@ -19,6 +23,8 @@ const ERROR_KEYS := {
 	PlacementError.TERRAIN_BLOCKED: "build.error.terrain_blocked",
 	PlacementError.UNEVEN_ELEVATION: "build.error.uneven_elevation",
 	PlacementError.OCCUPIED: "build.error.occupied",
+	PlacementError.ACTOR_IN_THE_WAY: "build.error.actor_in_the_way",
+	PlacementError.ITEMS_ON_GROUND: "build.error.items_on_ground",
 }
 
 var _buildable: Dictionary[Vector2i, bool] = {}
