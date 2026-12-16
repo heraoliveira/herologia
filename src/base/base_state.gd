@@ -109,24 +109,6 @@ static func take_all_from(storage: Inventory) -> Array[ItemStack]:
 	return stacks
 
 
-## A estrutura com armazenamento mais próxima ao alcance de `cell` (distância de Chebyshev até
-## qualquer célula dela), ou "". Empate: menor identificador (INV-009).
-func find_storage_near(cell: Vector2i, reach: int) -> String:
-	var best := ""
-	var best_distance := reach + 1
-	var ids: Array[String] = _buildings.keys()
-	ids.sort()
-	for instance_id: String in ids:
-		if _buildings[instance_id].storage == null:
-			continue
-		for occupied: Vector2i in grid.get_occupied_cells(instance_id):
-			var distance := maxi(absi(occupied.x - cell.x), absi(occupied.y - cell.y))
-			if distance < best_distance:
-				best = instance_id
-				best_distance = distance
-	return best
-
-
 func get_building(instance_id: String) -> BuildingInstance:
 	return _buildings.get(instance_id)
 

@@ -79,8 +79,9 @@ func _run() -> void:
 	# Baú, consumíveis e ficha do personagem (F2).
 	_place_player(Vector2i(3, 9))
 	await _shot_here("16_frutinhas_e_ervas", 0.3)
-	report.append("baú colocado: %s" % GameSession.base.place(&"building.chest", Vector2i(13, 12), 0).error)
-	var chest := GameSession.base.get_building(GameSession.base.find_storage_near(Vector2i(12, 11), 2))
+	var placed := GameSession.base.place(&"building.chest", Vector2i(13, 12), 0)
+	report.append("baú colocado: %s" % BuildGrid.ERROR_KEYS[placed.error])
+	var chest := placed.instance
 	chest.storage.add(ItemStack.new(&"item.berry", 5))
 	chest.storage.add(ItemStack.new(&"item.mint_leaf", 2))
 	_place_player(Vector2i(12, 11))

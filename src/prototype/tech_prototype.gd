@@ -60,7 +60,7 @@ func _ready() -> void:
 
 ## Célula sob um ponto da tela, considerando a elevação: testa do nível mais alto para o mais baixo.
 func pick_cell(screen_point: Vector2) -> Vector2i:
-	for level: int in range(1, -1, -1):
+	for level: int in range(terrain.get_max_level(), -1, -1):
 		var cell := IsoMath.screen_to_cell(screen_point - IsoMath.elevation_offset(level))
 		if terrain.has_cell(cell) and terrain.get_level(cell) == level and not terrain.is_ramp(cell):
 			return cell
@@ -99,10 +99,9 @@ func _on_action(action: StringName) -> void:
 func _interact() -> void:
 	var cell := IsoMath.screen_to_cell(player.position)
 	var reach := GameSession.character.settings.interaction_reach_cells
-	var target := Interaction.find_target(region, GameSession.region, GameSession.world_items, cell, reach)
-	var chest_id := GameSession.base.find_storage_near(cell, reach)
-	if target.pile_id == "" and chest_id != "":
-		inventory_panel.open(GameSession.base.get_building(chest_id).storage)
+	var target := Interaction.find_target(region, GameSession.region, GameSession.world_items, GameSession.base, terrain, cell, reach)
+	if target.storage_id != "":
+		inventory_panel.open(GameSession.base.get_building(target.storage_id).storage)
 	elif target.pile_id != "":
 		var moved := GameSession.world_items.pick_up(target.pile_id, GameSession.inventory)
 		hud.show_message(tr("pickup.done") % moved if moved > 0 else tr("pickup.error.full"))

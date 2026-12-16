@@ -57,7 +57,8 @@ func write(slot: String, modules: Dictionary, game_version: String) -> Error:
 		"saved_at": Time.get_datetime_string_from_system(true),
 		"modules": modules,
 	}
-	var text := JSON.stringify(document, "\t")
+	# Precisão total: ida e volta de números de ponto flutuante sem arredondar (PER-001).
+	var text := JSON.stringify(document, "\t", true, true)
 	var dir_error := DirAccess.make_dir_recursive_absolute(get_slot_dir(slot))
 	if dir_error != OK:
 		return dir_error

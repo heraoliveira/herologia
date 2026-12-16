@@ -18,7 +18,8 @@ static func modules(source: DefinitionRegistry, now: float, id_source: Callable)
 	var starting := Inventory.new(source, inventory_settings)
 	for grant: ItemAmount in new_game.starting_items:
 		for stack: ItemStack in ItemStack.create(source.get_definition(grant.item_id) as ItemDefinition, grant.count, id_source):
-			starting.add(stack)
+			var remainder := starting.add(stack)
+			assert(remainder == null, "itens iniciais além da capacidade (validado em NewGameSettings)")
 	var region := source.get_definition(new_game.region_id) as RegionDefinition
 	var buildings: Array = []
 	for placed: RegionBuilding in region.buildings:

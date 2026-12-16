@@ -34,6 +34,7 @@ var _ground: Dictionary[Vector2i, int] = {}
 var _level: Dictionary[Vector2i, int] = {}
 var _ramps: Dictionary[Vector2i, Ramp] = {}
 var _blocked: Dictionary[Vector2i, bool] = {}
+var _max_level: int = -1
 
 
 func _init(map_size: Vector2i) -> void:
@@ -66,10 +67,20 @@ func get_ground(cell: Vector2i) -> Ground:
 func set_level(cell: Vector2i, level: int) -> void:
 	assert(has_cell(cell), "célula fora do mapa: %s" % cell)
 	_level[cell] = level
+	_max_level = -1
 
 
 func get_level(cell: Vector2i) -> int:
 	return _level.get(cell, 0)
+
+
+## Maior nível lógico do mapa (calculado uma vez; `set_level` refaz).
+func get_max_level() -> int:
+	if _max_level < 0:
+		_max_level = 0
+		for level: int in _level.values():
+			_max_level = maxi(_max_level, level)
+	return _max_level
 
 
 func add_ramp(cells: Array[Vector2i], ramp: Ramp) -> void:

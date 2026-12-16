@@ -50,15 +50,6 @@ func test_chest_with_items_cannot_be_removed_directly() -> void:
 	assert_true(base.remove(chest.id))
 
 
-# REGRA: INV-009
-func test_nearest_storage_within_reach() -> void:
-	var near := _chest_at(Vector2i(2, 2))
-	_chest_at(Vector2i(6, 6))
-	base.place(&"building.wooden_crate", Vector2i(3, 2), 0)
-	assert_eq(base.find_storage_near(Vector2i(3, 3), 1), near.id)
-	assert_eq(base.find_storage_near(Vector2i(4, 4), 1), "")
-
-
 # REGRA: PER-005
 func test_storage_survives_save_and_load() -> void:
 	var chest := _chest_at(Vector2i(1, 1))

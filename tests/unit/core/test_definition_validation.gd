@@ -96,3 +96,20 @@ func test_empty_list_entries_are_refused_before_references() -> void:
 	var joined := "\n".join(registry.errors)
 	assert_string_contains(joined, "starting_items[0]")
 	assert_string_contains(joined, "buildings[%d]" % (region.buildings.size() - 1))
+
+
+# REGRA: GER-007
+# REGRA: INV-003
+# Itens iniciais que não caberiam no inventário são recusados nos dados, não perdidos ao começar.
+func test_starting_items_must_fit_the_inventory() -> void:
+	var new_game := NewGameSettings.new()
+	new_game.id = &"config.test_new_game_full"
+	new_game.region_id = &"region.prototype"
+	var grant := ItemAmount.new()
+	grant.item_id = &"item.stone_pickaxe"
+	grant.count = (registry.get_definition(&"config.inventory") as InventorySettings).slot_count + 1
+	new_game.starting_items = [grant] as Array[ItemAmount]
+	assert_true(registry.register(new_game, "teste_new_game_full"))
+	registry.resolve_references()
+	assert_false(registry.has_definition(&"config.test_new_game_full"))
+	assert_string_contains("\n".join(registry.errors), "não cabem")
