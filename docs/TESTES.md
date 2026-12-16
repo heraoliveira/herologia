@@ -7,8 +7,8 @@ Os testes fazem parte da arquitetura: cada módulo nasce com os testes das regra
 | Item | Situação em 15/12/2026 (F2) |
 |---|---|
 | Framework | GUT 9.7.1 em `addons/gut/`, Godot 4.7.2 |
-| Suíte automatizada | 24 arquivos, **170 testes, todos passando** (executados em modo headless no Godot 4.7.2 para Linux, a mesma versão do Windows). A F1 terminou com 84 e a preparação da F2 com 154 |
-| Cobertura por regra | GER-002, GER-003, GER-005 a GER-007, VIS-001, VIS-003, MOV-001, CMB-002, CMB-008, COL-001 a COL-007, INV-001 a INV-005, INV-007 a INV-009, PRG-007 a PRG-011, CON-001 a CON-004, MUN-009, PER-001 a PER-005, TMP-001, TMP-002, TMP-005, TRB-004 (navegação), ACE-001, ACE-002, ACE-008 |
+| Suíte automatizada | 24 arquivos, **184 testes, todos passando** (executados em modo headless no Godot 4.7.2 para Linux, a mesma versão do Windows). A F1 terminou com 84, a preparação da F2 com 154 e a F2 com 170; a revisão de 16/12/2026 acrescentou as regressões |
+| Cobertura por regra | GER-002, GER-003, GER-005 a GER-007, VIS-001, VIS-003, MOV-001, CMB-002, CMB-008, COL-001 a COL-007, INV-001 a INV-005, INV-007 a INV-009, PER-006, PRG-007 a PRG-011, CON-001 a CON-004, MUN-009, PER-001 a PER-005, TMP-001, TMP-002, TMP-005, TRB-004 (navegação), ACE-001, ACE-002, ACE-008 |
 | Integração | IsoMath × TileMapLayer; malha de navegação com rota pela rampa; save e load da sessão inteira; migração do formato 1 para o 2 com os saves de exemplo; região do protótipo em dados contra a da F1 (somas de verificação); coleta com inventário, chão e relógio; contextos de entrada e interface do inventário (uso, baú, ficha e investimento de pontos) com entrada simulada de gamepad; retirada de baú com itens que joga o conteúdo no chão; validação de todo o conteúdo de `data/` e de dados inválidos de propósito |
 | Ferramenta de captura | 19 cenários (a F2 acrescentou arbustos de frutinhas e hortelã, baú, inventário com baú e ficha do personagem) com capturas e conferência de save, load, construção, navegação e baú. Os 13 da F1 foram rodados no Linux (renderização por software) e no Windows (RTX 3060 Ti, Forward+ e Compatibility), com o mesmo resultado; os da F2, no Linux |
 | Medição de renderizadores | Feita na máquina de desenvolvimento (ADR 0011). Hardware mais fraco: adiado para o estágio E, por decisão da direção |
@@ -23,7 +23,8 @@ Os testes fazem parte da arquitetura: cada módulo nasce com os testes das regra
 | `tools/check_docs.py` (Python 3) | Conferir a documentação | Criado |
 | Ferramenta de captura (`-- --capture=PASTA`) | Capturas dos cenários do protótipo e conferência de integração | Criada na F1 |
 | Medição (`-- --benchmark=ARQUIVO`, `tools/benchmark_renderers.ps1`) | Tempo de quadro com luzes e criaturas, nos dois renderizadores | Criada na F1 |
-| `tools/art/gen_prototype_art.py` (Python 3 com Pillow) | Regerar a arte provisória que resta (personagem, criatura, poste) | Criado na F1 |
+| `tools/art/gen_prototype_art.py` (Python 3 com Pillow) | Regerar a arte provisória que resta (o poste de luz) | Criado na F1 |
+| `tools/art/gen_characters.py`, `gen_props.py`, `gen_buildings.py`, `gen_terrain.py`, `gen_vegetation.py` (Python 3 com Pillow e numpy) | Regerar a arte procedural (personagem, criatura, recursos, ícones, construções, terreno) | F1 e F2 (ADR 0014) |
 | `tools/art/gen_terrain.py`, `gen_vegetation.py`, `gen_buildings.py` (Python 3 com Pillow e numpy) | Regerar a arte procedural de `assets/generated/` (ADR 0014) | Criados na F1 |
 | Saves de exemplo (`tests/fixtures/saves/format_vN/`) | Um save por versão de formato, que precisa continuar carregando (PER-002) | Versão 1 (F1) e versão 2 (F2) |
 | Dados inválidos (`tests/fixtures/data_invalid/`) | Definições com erro de propósito, para a validação em duas etapas (GER-007) | Criados na preparação da F2 |
@@ -126,6 +127,8 @@ Os dois scripts rodam `--import` e depois o GUT em modo headless com `.gutconfig
 
 Pelo editor: abra o painel do GUT (aba inferior) e clique em "Run All".
 
+Integração contínua: o workflow `.github/workflows/testes.yml` (ADR 0019) roda a conferência da documentação e a suíte em todo push e pull request, com o mesmo Godot.
+
 Conferência da documentação:
 
 ```bash
@@ -173,7 +176,7 @@ Executado na F1, com a mesma cena de teste nos dois renderizadores (Forward+ e C
 
 - **Quem:** pelo menos uma pessoa que não implementou, de preferência duas (uma com teclado e mouse, outra com gamepad).
 - **Duração:** de 30 a 60 minutos, sem instrução além das missões do jogo.
-- **Observar e anotar:** onde a pessoa trava; se entende como coletar, construir, vincular uma criatura, comer e descansar; se volta à base por vontade própria; o que ela tenta fazer e o jogo não deixa.
+- **Observar e anotar:** onde a pessoa trava; se entende como coletar, construir, lutar, vincular uma criatura e seguir as missões; se volta à base por vontade própria; o que ela tenta fazer e o jogo não deixa.
 - **Perguntas ao final:** o que foi mais interessante; o que foi chato ou confuso; se continuaria jogando, e por quê.
 - **Registro:** um arquivo `tests/manual/playtest_AAAA-MM-DD.md` com observações e a decisão tomada (seguir, ajustar ou reprojetar).
 
@@ -188,4 +191,4 @@ Executada na F1, com a direção aprovando visualmente o resultado. Cada item vi
 - oclusão: transparência ou recorte quando o personagem fica escondido;
 - construções com mais de um nível, plataformas e passagens por baixo;
 - luzes e sombras sobre elementos em níveis diferentes.
-O resultado vira ADR e atualiza as premissas de projeção e coordenadas no design e em REGRAS.md. Feito em 01/12/2026: [ADR 0012](decisions/0012-solucao-2-5d.md); o checklist aguarda a revisão da direção.
+O resultado vira ADR e atualiza as premissas de projeção e coordenadas no design e em REGRAS.md. Feito em 01/12/2026: [ADR 0012](decisions/0012-solucao-2-5d.md); o checklist foi aprovado pela direção em 02/12/2026.

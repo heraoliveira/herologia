@@ -2,7 +2,7 @@
 
 Referência da organização técnica do jogo. As regras de negócio estão em [REGRAS.md](REGRAS.md); as convenções de código, em [PADROES.md](PADROES.md); as decisões que justificam esta arquitetura, em [decisions/](decisions/README.md).
 
-**Estado (01/12/2026):** a F1 (protótipo técnico) implementou o núcleo, a entrada, a grade de construção, o terreno com elevação, a navegação e a cena de protótipo. Os demais módulos são criados na fase indicada em [ROADMAP.md](ROADMAP.md); a árvore de diretórios no fim deste documento marca o que já existe.
+**Estado (16/12/2026):** a F1 implementou o núcleo, a entrada, a grade de construção, o terreno com elevação, a navegação e a cena de protótipo; a F2, personagem, inventário, equipamento, consumíveis, baú, coleta, itens no chão e região em dados. Os demais módulos são criados na fase indicada em [ROADMAP.md](ROADMAP.md); a árvore de diretórios no fim deste documento marca o que já existe.
 
 ## 1. Visão geral
 
@@ -246,7 +246,7 @@ herologia/
 │   ├── buildings/         ✅ caixote, cabana, mureta (protótipo)
 │   ├── config/            ✅ relógio, velocidades, personagem, inventário, partida nova
 │   ├── items/             ✅ materiais, ferramenta e equipamentos de exemplo
-│   ├── resources/         ✅ rochas e galhos (recursos coletáveis)
+│   ├── resources/         ✅ rochas, galhos, arbustos de frutinhas e hortelã (recursos coletáveis)
 │   └── regions/           ✅ região do protótipo
 ├── locale/                ✅ strings.csv (pt_BR e en)
 ├── src/

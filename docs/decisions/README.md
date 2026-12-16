@@ -26,5 +26,6 @@ Cada arquivo registra uma decisão técnica que não é trivial: o contexto, as 
 | [0016](0016-entrega-integral-do-tempo.md) | Entrega integral do tempo aos sistemas (complementa a 0006) | Aceito | 02/12/2026 |
 | [0017](0017-contextos-de-entrada.md) | Contextos de entrada e roteador único | Aceito | 02/12/2026 |
 | [0018](0018-regioes-em-dados-e-validacao.md) | Regiões em dados e validação de definições em duas etapas | Aceito | 02/12/2026 |
+| [0019](0019-integracao-continua.md) | Integração contínua no GitHub Actions | Aceito | 16/12/2026 |
 
 "Proposto" significa que a decisão depende de uma proposta de design ainda não aprovada pela direção. A implementação pode seguir, mas a decisão pode mudar.
