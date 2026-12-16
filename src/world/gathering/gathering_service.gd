@@ -23,6 +23,10 @@ const MIN_SPEED := 0.1
 
 
 ## Resultado de uma ação de coleta.
+## Emitido ao terminar uma coleta, por item (o que foi para o chão também conta: foi coletado).
+signal gathered(item_id: StringName, count: int)
+
+
 class Result:
 	var status: Status = Status.UNAVAILABLE
 	var added_to_inventory: int = 0
@@ -124,3 +128,5 @@ func _deliver(placement_id: StringName, definition: ResourceDefinition, result: 
 		returns_at = _clock.elapsed_seconds + definition.regen_hours / 24.0 * _clock.settings.day_length_seconds
 	_region.deplete(placement_id, returns_at)
 	result.status = Status.COMPLETED
+	for drop: ItemAmount in definition.drops:
+		gathered.emit(drop.item_id, drop.count)

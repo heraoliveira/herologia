@@ -86,11 +86,9 @@ func clamp_to_max() -> void:
 		_current[pool] = minf(_current[pool], _max_of.call(pool))
 
 
-## Regenera pelo intervalo do relógio (TMP-005). Sem Vida, nada regenera (derrotado).
+## Regenera pelo intervalo do relógio (TMP-005).
 func regenerate(from_seconds: float, to_seconds: float) -> void:
 	now = to_seconds
-	if is_depleted():
-		return
 	var elapsed := maxf(to_seconds - from_seconds, 0.0)
 	for pool: int in 3:
 		var duration := elapsed

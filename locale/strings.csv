@@ -126,3 +126,49 @@ construction.blocked,A área da obra está ocupada agora,The construction area i
 construction.started,Obra iniciada: %s,Construction started: %s
 construction.delivered,Materiais entregues. Faltam: %s,Materials delivered. Still needed: %s
 construction.no_materials,Faltam materiais: %s,Missing materials: %s
+affinity.ember.name,Brasa,Ember
+affinity.tide.name,Maré,Tide
+affinity.root.name,Raiz,Root
+affinity.stone.name,Rocha,Stone
+attack.unarmed.name,Soco,Punch
+attack.club.name,Golpe de clava,Club strike
+attack.sweep.name,Giro,Sweep
+attack.ember_bite.name,Mordida em brasa,Ember bite
+attack.hare_kick.name,Coice,Kick
+attack.bristle_charge.name,Investida,Charge
+family.beast.name,Fera,Beast
+origin.natural.name,Natural,Natural
+origin.altered.name,Alterada,Altered
+capability.dig.name,Cavar,Dig
+capability.carry.name,Carregar,Carry
+capability.light.name,Iluminar,Light
+species.ember_fox.name,Raposa-brasa,Ember fox
+species.moss_hare.name,Lebre-musgo,Moss hare
+species.bristleback.name,Eriçado,Bristleback
+item.bandage.name,Bandagem,Bandage
+item.binding_cord.name,Corda de vínculo,Binding cord
+item.wooden_club.name,Clava de madeira,Wooden club
+item.hide.name,Couro cru,Raw hide
+item.strange_tuft.name,Tufo estranho,Strange tuft
+craft.done,Fabricado: %s,Crafted: %s
+craft.error.missing,Faltam ingredientes,Missing ingredients
+craft.error.unknown,Receita desconhecida,Unknown recipe
+bind.done,%s agora está com você!,%s is now with you!
+bind.resisted,%s resistiu ao vínculo,%s resisted the binding
+bind.fled,%s fugiu,%s ran away
+bind.not_bindable,%s não aceita vínculo,%s cannot be bound
+bind.no_device,Sem corda de vínculo,No binding cord
+bind.no_target,Nenhuma criatura ao alcance,No creature in reach
+quest.first_steps.name,Primeiros passos,First steps
+quest.first_steps.wood,Colete madeira,Gather wood
+quest.first_steps.campfire,Construa uma fogueira,Build a campfire
+quest.tools.name,Mãos à obra,Getting to work
+quest.tools.workbench,Construa uma bancada,Build a workbench
+quest.tools.cord,Fabrique uma corda de vínculo,Craft a binding cord
+quest.strange_trail.name,Rastro estranho,Strange trail
+quest.strange_trail.defeat,Afaste os eriçados,Drive off the bristlebacks
+quest.strange_trail.deliver,Junte os tufos estranhos,Gather the strange tufts
+quest.strange_trail.bind,Crie um vínculo com uma criatura,Bind a creature
+quest.completed,Missão concluída: %s,Quest completed: %s
+quest.started,Nova missão: %s,New quest: %s
+

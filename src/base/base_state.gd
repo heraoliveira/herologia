@@ -39,6 +39,8 @@ var _buildings: Dictionary[String, BuildingInstance] = {}
 var _load_overflow: Array[Dictionary] = []
 ## Até onde o relógio já entregou o tempo à base.
 var _now: float = 0.0
+## Ponto de descanso escolhido pelo jogador (CMB-006): cama ou fogueira pronta, ou "".
+var rest_point_id: String = ""
 
 
 ## Resultado de uma tentativa de posicionamento.
@@ -205,6 +207,8 @@ func remove(instance_id: String) -> bool:
 		return false
 	grid.release(instance_id)
 	_buildings.erase(instance_id)
+	if rest_point_id == instance_id:
+		rest_point_id = ""
 	building_removed.emit(instance_id)
 	return true
 
@@ -235,6 +239,15 @@ func is_interactable(instance: BuildingInstance) -> bool:
 	return instance.storage != null or definition.crafting_station or definition.rest_point
 
 
+## Escolhe o ponto de descanso (descansar numa cama ou fogueira pronta). Recusa outras estruturas.
+func set_rest_point(instance_id: String) -> bool:
+	var instance := get_building(instance_id)
+	if instance == null or not instance.is_complete() or not get_definition(instance.definition_id).rest_point:
+		return false
+	rest_point_id = instance_id
+	return true
+
+
 func get_building(instance_id: String) -> BuildingInstance:
 	return _buildings.get(instance_id)
 
@@ -251,12 +264,17 @@ func to_save_data() -> Dictionary:
 	ids.sort()
 	for instance_id: String in ids:
 		entries.append(_buildings[instance_id].to_save_data())
-	return {"version": SAVE_VERSION, "buildings": entries}
+	var data := {"version": SAVE_VERSION, "buildings": entries}
+	if not rest_point_id.is_empty():
+		data["rest_point_id"] = rest_point_id
+	return data
 
 
 ## Confere o save sem alterar o estado atual: estrutura, definições existentes e ocupação possível.
 func validate_save_data(data: Dictionary) -> Error:
 	if not data.get("buildings") is Array:
+		return ERR_INVALID_DATA
+	if data.has("rest_point_id") and not data["rest_point_id"] is String:
 		return ERR_INVALID_DATA
 	var trial := grid.duplicate_terrain()
 	var seen: Dictionary[String, bool] = {}
@@ -341,5 +359,8 @@ func load_save_data(data: Dictionary) -> Error:
 			if not leftovers.is_empty():
 				_load_overflow.append({"cell": instance.origin, "stacks": leftovers})
 		_buildings[instance.id] = instance
+	rest_point_id = str(data.get("rest_point_id", ""))
+	if not _buildings.has(rest_point_id):
+		rest_point_id = ""
 	buildings_reset.emit()
 	return OK

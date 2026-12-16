@@ -9,6 +9,8 @@ signal session_started()
 const QUICK_SLOT := "quick"
 ## Fonte dos modificadores do equipamento no personagem (PRG-010).
 const EQUIPMENT_SOURCE := "equipment"
+const COMBAT_SETTINGS_ID := &"config.combat"
+const EXHAUSTED_SOURCE := "exhausted"
 
 var registry: DefinitionRegistry
 var clock: WorldClock
@@ -21,6 +23,12 @@ var region: RegionState
 ## Terreno lógico da região atual (MUN-009): níveis, rampas e células bloqueadas. A grade da
 ## base e a interação o consultam; a cena só o desenha.
 var terrain: TerrainMap
+var creatures: CreatureRoster
+var fauna: FaunaState
+var combat: CombatService
+var quests: QuestLog
+## Callable() -> Vector2i: célula atual do jogador (a cena liga). Sem ela, o ponto de partida.
+var player_cell_source: Callable
 var gathering: GatheringService
 var save_store := SaveStore.new()
 ## Células ocupadas por atores de cena (jogador, criaturas), para o posicionamento recusar a
@@ -51,16 +59,25 @@ func start_new_game(source_registry: DefinitionRegistry = null) -> void:
 	RegionBuilder.apply_resources(terrain, region_definition)
 	terrain.apply_to_grid(base.grid)
 	gathering = GatheringService.new(registry, region, inventory, world_items, clock, _gather_speed)
+	creatures = CreatureRoster.new(registry, _require(NewGameState.CREATURE_SETTINGS_ID) as CreatureSettings)
+	fauna = FaunaState.new(region_definition, clock.settings.day_length_seconds)
+	combat = CombatService.new(registry, _require(COMBAT_SETTINGS_ID) as CombatSettings, terrain, randi())
+	quests = QuestLog.new(registry, inventory)
+	_connect_events()
 	equipment.changed.connect(_apply_equipment_modifiers)
 	base.obstruction = _obstruction_at
 	clock.add_consumer(region)
 	clock.add_consumer(character)
 	clock.add_consumer(base)
-	base.set_now(clock.processed_seconds)
+	clock.add_consumer(creatures)
+	clock.add_consumer(fauna)
+	_sync_now()
 	var initial := NewGameState.modules(registry, clock.elapsed_seconds, InstanceId.generate)
 	var targets := _domain_saveables()
 	targets[BaseState.SAVE_KEY] = base
 	for key: String in initial:
+		if not targets.has(key):
+			continue
 		var error: Error = targets[key].call("load_save_data", initial[key])
 		assert(error == OK, "dados iniciais inválidos em '%s'" % key)
 	# Participantes de cena (jogador, criatura) continuam registrados: eles entram e saem
@@ -77,8 +94,10 @@ func start_new_game(source_registry: DefinitionRegistry = null) -> void:
 
 func end_game() -> void:
 	active = false
+	_disconnect_events()
 	for key: String in [WorldClock.SAVE_KEY, BaseState.SAVE_KEY, CharacterStats.SAVE_KEY, Inventory.SAVE_KEY,
-			Equipment.SAVE_KEY, WorldItems.SAVE_KEY, RegionState.SAVE_KEY]:
+			Equipment.SAVE_KEY, WorldItems.SAVE_KEY, RegionState.SAVE_KEY, CreatureRoster.SAVE_KEY,
+			FaunaState.SAVE_KEY, QuestLog.SAVE_KEY]:
 		unregister_saveable(key)
 	clock = null
 	base = null
@@ -89,6 +108,10 @@ func end_game() -> void:
 	region = null
 	terrain = null
 	gathering = null
+	creatures = null
+	fauna = null
+	combat = null
+	quests = null
 
 
 ## Desfaz uma estrutura (CON-006): obra não pronta devolve tudo o que foi entregue; pronta
@@ -149,10 +172,164 @@ func get_region_definition() -> RegionDefinition:
 	return region.region if region != null else null
 
 
+# --- Acontecimentos de jogo e missões (MUN-004) ----------------------------------------------
+
+## Serviços de domínio → EventBus → missões. Nenhum serviço conhece as missões.
+func _connect_events() -> void:
+	gathering.gathered.connect(EventBus.gathered.emit)
+	base.building_changed.connect(_on_building_changed)
+	quests.quest_completed.connect(_on_quest_completed)
+	for pair: Array in _event_routes():
+		(pair[0] as Signal).connect(pair[1])
+
+
+func _disconnect_events() -> void:
+	for pair: Array in _event_routes():
+		if (pair[0] as Signal).is_connected(pair[1]):
+			(pair[0] as Signal).disconnect(pair[1])
+
+
+func _event_routes() -> Array:
+	return [
+		[EventBus.gathered, _quest_event.bind(&"gathered")],
+		[EventBus.structure_completed, _quest_event_one.bind(&"structure_completed")],
+		[EventBus.crafted, _quest_event_one.bind(&"crafted")],
+		[EventBus.creature_defeated, _quest_event_one.bind(&"creature_defeated")],
+		[EventBus.creature_bound, _quest_event_one.bind(&"creature_bound")],
+	]
+
+
+func _quest_event(target: StringName, amount: int, event: StringName) -> void:
+	if quests != null:
+		quests.on_event(event, target, amount)
+
+
+func _quest_event_one(target: StringName, event: StringName) -> void:
+	_quest_event(target, 1, event)
+
+
+func _on_building_changed(instance: BuildingInstance) -> void:
+	if instance.is_complete():
+		EventBus.structure_completed.emit(instance.definition_id)
+
+
+func _on_quest_completed(_quest_id: StringName, overflow: Array[ItemStack]) -> void:
+	if not overflow.is_empty():
+		world_items.drop(region.region.id, get_player_cell(), overflow)
+
+
+func get_player_cell() -> Vector2i:
+	return player_cell_source.call() if player_cell_source.is_valid() else region.region.player_start
+
+
+func _sync_now() -> void:
+	base.set_now(clock.processed_seconds)
+	creatures.set_now(clock.processed_seconds)
+	fauna.set_now(clock.processed_seconds)
+
+
+# --- Fabricação (PRD-004) ---------------------------------------------------------------------
+
+## Fabrica com os materiais do inventário e dos baús; o que não couber cai na célula do jogador.
+func craft(recipe_id: StringName) -> Crafting.Result:
+	var result := Crafting.craft(registry, recipe_id, material_provider(), inventory)
+	if result.status == Crafting.Status.CRAFTED:
+		if not result.overflow.is_empty():
+			world_items.drop(region.region.id, get_player_cell(), result.overflow)
+		EventBus.crafted.emit(recipe_id)
+	return result
+
+
+# --- Vínculo e derrotas (CRI-002, CRI-003, CMB-006, CMB-009) ---------------------------------
+
+## Melhor dispositivo de vínculo do inventário (maior bônus; empate, o primeiro), ou -1.
+func find_binding_device() -> int:
+	var best := -1
+	var best_bonus := -1.0
+	for index: int in inventory.get_capacity():
+		var stack := inventory.get_slot(index)
+		var definition := inventory.get_definition(stack.item_id) if stack != null else null
+		if definition != null and definition.kind == ItemDefinition.Kind.DEVICE and definition.bind_bonus > best_bonus:
+			best = index
+			best_bonus = definition.bind_bonus
+	return best
+
+
+## Tenta vincular a criatura selvagem do ponto `spawn_id` com `life_fraction` de Vida. Gasta o
+## dispositivo em toda tentativa (CRI-003). Vinculada, entra na equipe ou vai para a base; se
+## fugir, some até voltar ao ponto dela.
+func try_bind(spawn_id: StringName, life_fraction: float) -> Binding.Outcome:
+	var spawn := region.region.get_spawn(spawn_id)
+	var device := find_binding_device()
+	assert(spawn != null and device >= 0, "try_bind sem criatura ou sem dispositivo")
+	var species := registry.get_definition(spawn.species_id) as SpeciesDefinition
+	if not species.bindable:
+		return Binding.Outcome.NOT_BINDABLE
+	var bonus := inventory.get_definition(inventory.get_slot(device).item_id).bind_bonus
+	inventory.take(device, 1)
+	var outcome := Binding.attempt(species, life_fraction, bonus, character.get_stat(&"capture_bonus"), creatures.settings, combat.rng)
+	match outcome:
+		Binding.Outcome.BOUND:
+			var creature := CreatureInstance.create(InstanceId.generate(), species, creatures.settings, combat.rng)
+			creatures.add(creature)
+			fauna.remove(spawn_id)
+			EventBus.creature_bound.emit(species.id)
+		Binding.Outcome.FLED:
+			fauna.remove(spawn_id)
+	return outcome
+
+
+## Criatura selvagem derrotada: o que ela deixa cai num monte onde estava, a equipe ganha
+## experiência (CRI-001) e ela volta ao ponto dela depois do tempo de surgimento.
+func defeat_wild(spawn_id: StringName, cell: Vector2i) -> void:
+	var spawn := region.region.get_spawn(spawn_id)
+	if spawn == null or not fauna.is_present(spawn_id):
+		return
+	var species := registry.get_definition(spawn.species_id) as SpeciesDefinition
+	var stacks: Array[ItemStack] = []
+	for drop: ItemAmount in species.drops:
+		stacks.append_array(ItemStack.create(registry.get_definition(drop.item_id) as ItemDefinition, drop.count))
+	if not stacks.is_empty():
+		world_items.drop(region.region.id, cell, stacks)
+	for creature: CreatureInstance in creatures.get_team():
+		if not creature.resting:
+			creature.gain_experience(species.experience_reward)
+	fauna.remove(spawn_id)
+	EventBus.creature_defeated.emit(species.id)
+
+
+## Derrota do jogador (CMB-006): mantém inventário e equipamento, perde parte da durabilidade do
+## equipado, volta com tudo cheio e "Exausto" por um tempo; a equipe também descansa. Devolve a
+## célula onde o jogador reaparece (último ponto de descanso, ou o começo da região).
+func defeat_player() -> Vector2i:
+	var settings := combat.settings
+	equipment.wear_all(settings.defeat_durability_loss)
+	character.pools.fill()
+	character.add_effect(EXHAUSTED_SOURCE, settings.exhausted_modifiers, settings.exhausted_seconds, true)
+	for creature: CreatureInstance in creatures.get_team():
+		creature.resting = true
+		creature.changed.emit()
+	return respawn_cell()
+
+
+## Célula livre ao lado do ponto de descanso pronto escolhido; sem ele, o começo da região.
+func respawn_cell() -> Vector2i:
+	var rest := base.get_building(base.rest_point_id)
+	if rest == null or not rest.is_complete():
+		return region.region.player_start
+	for occupied: Vector2i in base.grid.get_occupied_cells(rest.id):
+		for offset: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 1), Vector2i(-1, -1)]:
+			var cell := occupied + offset
+			if terrain.has_cell(cell) and base.grid.check_cells([cell] as Array[Vector2i]) == BuildGrid.PlacementError.NONE:
+				return cell
+	return region.region.player_start
+
+
 func _domain_saveables() -> Dictionary:
 	return {
 		CharacterStats.SAVE_KEY: character, Inventory.SAVE_KEY: inventory, Equipment.SAVE_KEY: equipment,
 		WorldItems.SAVE_KEY: world_items, RegionState.SAVE_KEY: region,
+		CreatureRoster.SAVE_KEY: creatures, FaunaState.SAVE_KEY: fauna, QuestLog.SAVE_KEY: quests,
 	}
 
 
@@ -209,7 +386,7 @@ func apply_save_data(modules: Dictionary) -> Error:
 			push_error("GameSession: '%s' falhou depois de validado" % key)
 			return error
 	_drop_load_overflow(modules)
-	base.set_now(clock.processed_seconds)
+	_sync_now()
 	if gathering != null:
 		gathering.reset_cooldown()
 	return OK

@@ -8,7 +8,7 @@ extends RefCounted
 ## - Validação de estrutura antes de devolver qualquer dado.
 
 ## 1: F1. 2: F2 (personagem, inventário, equipamento, itens no chão, região; ver SaveMigrations).
-const FORMAT_VERSION := 2
+const FORMAT_VERSION := 3
 const BACKUP_COUNT := 3
 const FILE_NAME := "save.json"
 const SLOT_PATTERN := "^[a-z0-9_-]{1,32}$"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/attack_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"attack.bristle_charge"
+name_key = "attack.bristle_charge.name"
+base_damage = 7.0
+power_stat = &"physical_power"
+affinity_id = &"affinity.stone"
+reach_cells = 1.1
+arc_degrees = 80.0
+windup_seconds = 0.45
+active_seconds = 0.12
+recovery_seconds = 0.7
+critical_chance = 0.05

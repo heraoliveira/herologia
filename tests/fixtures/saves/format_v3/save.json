@@ -1,0 +1,271 @@
+{
+	"format_version": 3,
+	"game_version": "0.3.0",
+	"modules": {
+		"base": {
+			"buildings": [
+				{
+					"complete_at": 0.0,
+					"definition_id": "building.small_hut",
+					"delivered": {
+						"item.wood": 6
+					},
+					"id": "081769e266c02ae99cab2cdb702e017f",
+					"origin": [
+						0,
+						14
+					],
+					"rotation": 0,
+					"state": "planned"
+				},
+				{
+					"definition_id": "building.small_hut",
+					"id": "08e5d1195b0f9fff88940e322f3ca677",
+					"origin": [
+						5,
+						8
+					],
+					"rotation": 0
+				},
+				{
+					"definition_id": "building.wooden_crate",
+					"id": "5b6204d8182d132c2a8830b1cc735d67",
+					"origin": [
+						17,
+						7
+					],
+					"rotation": 0
+				},
+				{
+					"definition_id": "building.low_wall",
+					"id": "7e39ee18fb45982d4f81a231b668225e",
+					"origin": [
+						12,
+						15
+					],
+					"rotation": 1
+				},
+				{
+					"definition_id": "building.chest",
+					"id": "bcbeb6615a97520a5f931c0891b3d844",
+					"origin": [
+						3,
+						14
+					],
+					"rotation": 0,
+					"storage": {
+						"slots": [
+							{
+								"count": 7,
+								"item_id": "item.fiber"
+							},
+							null,
+							null,
+							null,
+							null,
+							null,
+							null,
+							null,
+							null,
+							null,
+							null,
+							null,
+							null,
+							null,
+							null,
+							null,
+							null,
+							null
+						],
+						"version": 1
+					}
+				},
+				{
+					"definition_id": "building.campfire",
+					"id": "ef1e36b2cd1e0eff452f254e2c5c115f",
+					"origin": [
+						2,
+						14
+					],
+					"rotation": 0
+				}
+			],
+			"rest_point_id": "ef1e36b2cd1e0eff452f254e2c5c115f",
+			"version": 1
+		},
+		"character": {
+			"attributes": {
+				"agility": 5,
+				"intelligence": 5,
+				"spirit": 5,
+				"strength": 5,
+				"vitality": 5
+			},
+			"effects": [
+				{
+					"expires_at": 1116.0,
+					"modifiers": [
+						{
+							"mode": "percent",
+							"stat": "move_speed",
+							"value": -0.2
+						},
+						{
+							"mode": "percent",
+							"stat": "physical_power",
+							"value": -0.25
+						}
+					],
+					"negative": true,
+					"source": "exhausted"
+				}
+			],
+			"now": 1056.0,
+			"resources": {
+				"energy": 80.0,
+				"life": 130.0,
+				"vigor": 85.0
+			},
+			"unspent_points": 0,
+			"version": 1,
+			"vigor_regen_resume_at": 503.99999999999994
+		},
+		"clock": {
+			"elapsed_seconds": 1056.0,
+			"processed_seconds": 1056.0,
+			"version": 2
+		},
+		"creatures": {
+			"creatures": [
+				{
+					"bond": 0,
+					"effects": [],
+					"experience": 10,
+					"id": "620ab420db0303e336829e4ed1cf6f3e",
+					"individual": {
+						"defense": 1.0873433575034142,
+						"life": 1.0373048856854439,
+						"power": 1.048583872616291
+					},
+					"level": 2,
+					"resources": {
+						"energy": 30.0,
+						"life": 39.41758565604687,
+						"vigor": 50.0
+					},
+					"resting": false,
+					"species_id": "species.ember_fox",
+					"vigor_regen_resume_at": 0.0
+				},
+				{
+					"bond": 0,
+					"effects": [],
+					"experience": 0,
+					"id": "f1fadfa782349d0dee32278e9376d5d5",
+					"individual": {
+						"defense": 1.0341148599982262,
+						"life": 1.041414000093937,
+						"power": 1.0800805762410164
+					},
+					"level": 1,
+					"resources": {
+						"energy": 30.0,
+						"life": 27.07676400244236,
+						"vigor": 50.0
+					},
+					"resting": false,
+					"species_id": "species.moss_hare",
+					"vigor_regen_resume_at": 0.0
+				}
+			],
+			"team": [
+				"620ab420db0303e336829e4ed1cf6f3e",
+				"f1fadfa782349d0dee32278e9376d5d5"
+			],
+			"version": 1,
+			"waiting": {}
+		},
+		"equipment": {
+			"slots": {},
+			"version": 1
+		},
+		"fauna": {
+			"life": {
+				"hare_b": 10.0
+			},
+			"region_id": "region.prototype",
+			"returns_at": {},
+			"version": 1
+		},
+		"inventory": {
+			"slots": [
+				{
+					"count": 1,
+					"durability": 80,
+					"instance_id": "5a4cf5a72f589be3cfa4b9eb91d67652",
+					"item_id": "item.stone_pickaxe"
+				},
+				{
+					"count": 1,
+					"durability": 120,
+					"instance_id": "ac47bcdbb90e4f780587a072380dc45e",
+					"item_id": "item.leather_cap"
+				},
+				{
+					"count": 19,
+					"item_id": "item.binding_cord"
+				},
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"version": 1
+		},
+		"quests": {
+			"active": {
+				"quest.first_steps": [
+					3,
+					1
+				]
+			},
+			"completed": [],
+			"quest_items": {},
+			"version": 1
+		},
+		"region": {
+			"depleted": {},
+			"progress": {},
+			"region_id": "region.prototype",
+			"version": 1
+		},
+		"world_items": {
+			"piles": [],
+			"version": 1
+		}
+	},
+	"saved_at": "2026-12-16T23:36:50"
+}

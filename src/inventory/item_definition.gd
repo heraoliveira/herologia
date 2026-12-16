@@ -1,8 +1,10 @@
 class_name ItemDefinition
 extends GameDefinition
-## Definição de um item (§2.4, INV-001 a INV-005). Itens de missão (INV-006) entram na F3.
+## Definição de um item (§2.4, INV-001 a INV-006, INV-008, CRI-012).
 
-enum Kind { MATERIAL, CONSUMABLE, EQUIPMENT, TOOL }
+## DEVICE: dispositivo de vínculo (CRI-002), gasto a cada tentativa. QUEST: item de missão, fora
+## dos espaços (INV-006).
+enum Kind { MATERIAL, CONSUMABLE, EQUIPMENT, TOOL, DEVICE, QUEST }
 enum EquipSlot { NONE, MAIN_HAND, OFF_HAND, HEAD, BODY, LEGS, ACCESSORY }
 
 ## Chave de tradução do nome (GER-006).
@@ -27,6 +29,10 @@ enum EquipSlot { NONE, MAIN_HAND, OFF_HAND, HEAD, BODY, LEGS, ACCESSORY }
 @export_range(0.0, 1000.0, 1.0) var restore_energy: float = 0.0
 @export var effect_modifiers: Array[StatModifier] = []
 @export_range(0.0, 3600.0, 1.0) var effect_seconds: float = 0.0
+## Arma (arma principal): o ataque que ela dá ao personagem (CMB-001). Vazio: ataque desarmado.
+@export var attack_id: StringName = &""
+## Dispositivo de vínculo: bônus somado à chance (CRI-002).
+@export_range(0.0, 1.0, 0.01) var bind_bonus: float = 0.0
 
 
 func get_category() -> String:
@@ -57,6 +63,10 @@ func _validate_fields() -> PackedStringArray:
 		problems.append("equipamento precisa de equip_slot (INV-004)")
 	if kind != Kind.EQUIPMENT and (equip_slot != EquipSlot.NONE or not modifiers.is_empty()):
 		problems.append("só equipamentos têm equip_slot e modificadores")
+	if attack_id != &"" and not (kind == Kind.EQUIPMENT and equip_slot == EquipSlot.MAIN_HAND):
+		problems.append("só armas (equipamento de arma principal) têm attack_id")
+	if bind_bonus > 0.0 and kind != Kind.DEVICE:
+		problems.append("só dispositivos de vínculo têm bind_bonus")
 	for index: int in modifiers.size():
 		var modifier := modifiers[index]
 		if modifier == null or not CharacterStats.is_stat(modifier.stat):
@@ -86,4 +96,14 @@ func _validate_consumable() -> PackedStringArray:
 		var modifier := effect_modifiers[index]
 		if modifier == null or not CharacterStats.is_stat(modifier.stat):
 			problems.append("effect_modifiers[%d]: estatística inexistente" % index)
+	return problems
+
+
+## Etapa 2: o ataque da arma existe (GER-007).
+func validate_references(registry: DefinitionRegistry) -> PackedStringArray:
+	var problems := PackedStringArray()
+	if attack_id != &"":
+		var problem := check_reference(registry, attack_id, "attack", "attack_id")
+		if not problem.is_empty():
+			problems.append(problem)
 	return problems

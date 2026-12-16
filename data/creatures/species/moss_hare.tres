@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SpeciesDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_definition.gd" id="1"]
+[ext_resource type="Script" path="res://src/inventory/item_amount.gd" id="2"]
+
+[sub_resource type="Resource" id="drop_0"]
+script = ExtResource("2")
+item_id = &"item.fiber"
+count = 2
+
+
+[resource]
+script = ExtResource("1")
+id = &"species.moss_hare"
+name_key = "species.moss_hare.name"
+art_name = "moss_hare"
+family_id = &"family.beast"
+origin_id = &"origin.natural"
+affinities = Array[StringName]([&"affinity.root"])
+capabilities = Array[StringName]([&"capability.dig"])
+life = 26.0
+defense = 0.0
+power = 0.9
+life_regen = 0.5
+attack_id = &"attack.hare_kick"
+move_speed = 84.0
+temperament = 1
+alert_cells = 4
+leash_cells = 8.0
+drops = Array[ExtResource("2")]([SubResource("drop_0")])
+experience_reward = 8
+bind_base_chance = 0.4
+flee_chance = 0.35

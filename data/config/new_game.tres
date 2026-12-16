@@ -18,3 +18,4 @@ script = ExtResource("1")
 id = &"config.new_game"
 region_id = &"region.prototype"
 starting_items = Array[ExtResource("2")]([SubResource("start_0"), SubResource("start_1")])
+starting_creatures = Array[StringName]([&"species.ember_fox"])
