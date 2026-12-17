@@ -44,3 +44,16 @@ func test_player_attacks_defeat_a_creature() -> void:
 		world.player_combat._on_action(&"attack_primary")
 		await wait_seconds(0.45)
 	assert_false(GameSession.fauna.is_present(&"hare_a"), "a lebre foi derrotada")
+
+
+# REGRA: CMB-009
+# A hostil continua perseguindo quem saiu do raio de alerta, até o limite de perseguição.
+func test_hostile_keeps_chasing_within_the_leash() -> void:
+	var bristle: WildCreature = world.creatures.wilds[&"bristle_a"]
+	world.player.input_enabled = false
+	world.player.position = IsoMath.cell_to_screen(bristle.spawn.cell + Vector2i(-3, 0))
+	await wait_seconds(1.0)
+	assert_eq(bristle.state, WildCreature.State.CHASE)
+	world.player.position = IsoMath.cell_to_screen(bristle.spawn.cell + Vector2i(-6, 0))
+	await wait_seconds(0.6)
+	assert_eq(bristle.state, WildCreature.State.CHASE, "fora do alerta, dentro do limite")

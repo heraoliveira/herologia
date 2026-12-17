@@ -113,3 +113,15 @@ func test_attack_runner_timing_costs_and_cooldown() -> void:
 	runner.update(sweep.cooldown_seconds)
 	pools.spend(ResourcePools.Pool.ENERGY, pools.get_value(ResourcePools.Pool.ENERGY))
 	assert_false(runner.start(sweep, pools), "sem Energia")
+
+
+# REGRA: CMB-003
+# Um nó antigo que sai da árvore depois de carregar não tira do combate o substituto de mesmo ID.
+func test_old_combatant_does_not_unregister_its_replacement() -> void:
+	var service := CombatService.new(registry, settings, null, 1)
+	var old := _combatant("criatura", Combatant.Side.PLAYER, Vector2i(1, 1))
+	service.register(old)
+	var replacement := _combatant("criatura", Combatant.Side.PLAYER, Vector2i(1, 1))
+	service.register(replacement)
+	service.unregister("criatura", old)
+	assert_eq(service.get_combatant("criatura"), replacement)

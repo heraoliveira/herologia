@@ -31,7 +31,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if GameSession.combat != null:
-		GameSession.combat.unregister(combatant.id)
+		GameSession.combat.unregister(combatant.id, combatant)
 
 
 func is_dodging() -> bool:

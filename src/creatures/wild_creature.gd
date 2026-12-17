@@ -63,7 +63,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if GameSession.combat != null:
-		GameSession.combat.unregister(combatant.id)
+		GameSession.combat.unregister(combatant.id, combatant)
 		if GameSession.combat.struck.is_connected(_on_struck):
 			GameSession.combat.struck.disconnect(_on_struck)
 
@@ -126,6 +126,9 @@ func _think(delta: float) -> void:
 			if player_side != null and away_from_home < species.leash_cells:
 				_target = player_side
 				state = State.CHASE
+			elif state == State.CHASE and _target != null and not _target.is_defeated() and away_from_home < species.leash_cells:
+				# Quem já persegue continua até passar do limite de perseguição (CMB-009).
+				pass
 			elif _provoked > 0.0 and _target != null and not _target.is_defeated() and away_from_home < species.leash_cells:
 				state = State.CHASE
 			elif state == State.CHASE:

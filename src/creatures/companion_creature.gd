@@ -55,7 +55,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if GameSession.combat != null:
-		GameSession.combat.unregister(combatant.id)
+		GameSession.combat.unregister(combatant.id, combatant)
 		for pair: Array in [[GameSession.combat.struck, _on_struck], [GameSession.combat.defeated, _on_defeated]]:
 			if (pair[0] as Signal).is_connected(pair[1]):
 				(pair[0] as Signal).disconnect(pair[1])

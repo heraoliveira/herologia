@@ -25,7 +25,11 @@ func register(combatant: Combatant) -> void:
 	_combatants[combatant.id] = combatant
 
 
-func unregister(combatant_id: String) -> void:
+## Tira o participante. Com `only`, tira só se o registrado for ele: um nó antigo que sai da
+## árvore depois de carregar não remove o substituto de mesmo ID.
+func unregister(combatant_id: String, only: Combatant = null) -> void:
+	if only != null and _combatants.get(combatant_id) != only:
+		return
 	_combatants.erase(combatant_id)
 
 
