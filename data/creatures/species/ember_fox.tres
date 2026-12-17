@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SpeciesDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_definition.gd" id="1"]
+[ext_resource type="Script" path="res://src/inventory/item_amount.gd" id="2"]
+
+[sub_resource type="Resource" id="drop_0"]
+script = ExtResource("2")
+item_id = &"item.hide"
+count = 1
+
+
+[resource]
+script = ExtResource("1")
+id = &"species.ember_fox"
+name_key = "species.ember_fox.name"
+art_name = "ember_fox"
+family_id = &"family.beast"
+origin_id = &"origin.natural"
+affinities = Array[StringName]([&"affinity.ember"])
+capabilities = Array[StringName]([&"capability.light"])
+life = 38.0
+defense = 2.0
+power = 1.0
+life_regen = 0.6
+attack_id = &"attack.ember_bite"
+move_speed = 72.0
+temperament = 1
+alert_cells = 3.5
+leash_cells = 7.0
+drops = Array[ExtResource("2")]([SubResource("drop_0")])
+experience_reward = 12
+bind_base_chance = 0.3
+flee_chance = 0.25

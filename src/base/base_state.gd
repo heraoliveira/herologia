@@ -1,7 +1,9 @@
 class_name BaseState
 extends RefCounted
-## Estado da base: grade de construção, estruturas posicionadas (CON-001 a CON-004) e o
-## armazenamento das que guardam itens (baú, INV-009).
+## Estado da base: grade de construção, estruturas posicionadas (CON-001 a CON-004), obras com
+## entrega de materiais e tempo de construção (CON-005 a CON-009) e o armazenamento das que
+## guardam itens (baú, INV-009). Consumidor do relógio do mundo: obras terminam no instante
+## certo mesmo num salto de tempo (TMP-005).
 ##
 ## A apresentação escuta os sinais para criar e remover as vistas; nunca decide regras.
 
@@ -9,10 +11,24 @@ signal building_added(instance: BuildingInstance)
 signal building_removed(instance_id: String)
 ## Emitido depois de carregar um save: a apresentação deve reconstruir todas as vistas.
 signal buildings_reset()
+## O estado da obra mudou (materiais entregues, obra iniciada, pronta).
+signal building_changed(instance: BuildingInstance)
 
 const SAVE_KEY := "base"
 const SAVE_VERSION := 1
 const INVENTORY_SETTINGS_ID := &"config.inventory"
+const CONSTRUCTION_SETTINGS_ID := &"config.construction"
+
+enum DeliveryStatus {
+	## Materiais entregues; a obra pode ter começado (ver a instância).
+	DELIVERED,
+	## Nenhum dos materiais que faltam está disponível.
+	NO_MATERIALS,
+	## Materiais completos, mas a área está ocupada agora (CON-007): a obra espera.
+	BLOCKED,
+	## A estrutura não está esperando materiais.
+	NOT_PLANNED,
+}
 
 var grid := BuildGrid.new()
 ## Callable(cell: Vector2i) -> BuildGrid.PlacementError: o que ocupa a célula fora da grade
@@ -21,6 +37,10 @@ var obstruction: Callable
 var _registry: DefinitionRegistry
 var _buildings: Dictionary[String, BuildingInstance] = {}
 var _load_overflow: Array[Dictionary] = []
+## Até onde o relógio já entregou o tempo à base.
+var _now: float = 0.0
+## Ponto de descanso escolhido pelo jogador (CMB-006): cama ou fogueira pronta, ou "".
+var rest_point_id: String = ""
 
 
 ## Resultado de uma tentativa de posicionamento.
@@ -71,11 +91,110 @@ func place(definition_id: StringName, origin: Vector2i, rotation: int) -> Placem
 	var instance := BuildingInstance.new(InstanceId.generate(), definition_id, origin, rotation)
 	result.error = grid.occupy(cells, instance.id)
 	if result.error == BuildGrid.PlacementError.NONE:
-		instance.storage = _new_storage(get_definition(definition_id))
+		var definition := get_definition(definition_id)
+		instance.state = BuildingInstance.State.PLANNED
 		_buildings[instance.id] = instance
 		result.instance = instance
+		if definition.cost.is_empty():
+			_start_building(instance, definition)
 		building_added.emit(instance)
 	return result
+
+
+## Entrega à obra planejada o que houver dos materiais que faltam (CON-006, CON-008). Com tudo
+## entregue, a área é conferida de novo (CON-007) e a obra começa.
+func deliver(instance_id: String, provider: MaterialProvider) -> DeliveryStatus:
+	var instance := get_building(instance_id)
+	if instance == null or instance.state != BuildingInstance.State.PLANNED:
+		return DeliveryStatus.NOT_PLANNED
+	var definition := get_definition(instance.definition_id)
+	var missing := instance.missing(definition)
+	var any := false
+	for item_id: StringName in missing:
+		var taken := provider.take(item_id, missing[item_id])
+		if taken > 0:
+			instance.delivered[item_id] = int(instance.delivered.get(item_id, 0)) + taken
+			any = true
+	if not instance.missing(definition).is_empty():
+		if any:
+			building_changed.emit(instance)
+		return DeliveryStatus.DELIVERED if any else DeliveryStatus.NO_MATERIALS
+	if not _start_building(instance, definition):
+		if any:
+			building_changed.emit(instance)
+		return DeliveryStatus.BLOCKED
+	return DeliveryStatus.DELIVERED
+
+
+## Começa a obra (materiais completos). Recusa, sem mudar o estado, se a área tiver alguém ou
+## itens em cima agora (CON-007).
+func _start_building(instance: BuildingInstance, definition: BuildingDefinition) -> bool:
+	if obstruction.is_valid():
+		for cell: Vector2i in grid.get_occupied_cells(instance.id):
+			if obstruction.call(cell) != BuildGrid.PlacementError.NONE:
+				return false
+	if definition.build_seconds <= 0.0:
+		_complete(instance, definition)
+		return true
+	instance.state = BuildingInstance.State.BUILDING
+	instance.complete_at = _now + definition.build_seconds
+	building_changed.emit(instance)
+	return true
+
+
+func _complete(instance: BuildingInstance, definition: BuildingDefinition) -> void:
+	instance.state = BuildingInstance.State.COMPLETE
+	instance.delivered.clear()
+	instance.complete_at = 0.0
+	instance.storage = _new_storage(definition)
+	building_changed.emit(instance)
+
+
+## O que volta ao desfazer a estrutura (CON-006): obra não pronta devolve tudo o que foi
+## entregue; pronta devolve a parte de demolição do custo, arredondada para baixo por item.
+func refund_for(instance_id: String) -> Array[ItemStack]:
+	var stacks: Array[ItemStack] = []
+	var instance := get_building(instance_id)
+	if instance == null:
+		return stacks
+	var amounts: Dictionary[StringName, int] = {}
+	if instance.is_complete():
+		var settings := _registry.get_definition(CONSTRUCTION_SETTINGS_ID) as ConstructionSettings
+		var share := settings.demolish_refund if settings != null else 0.0
+		for amount: ItemAmount in get_definition(instance.definition_id).cost:
+			amounts[amount.item_id] = floori(amount.count * share)
+	else:
+		amounts = instance.delivered.duplicate()
+	for item_id: StringName in amounts:
+		if amounts[item_id] > 0:
+			stacks.append(ItemStack.new(item_id, amounts[item_id]))
+	return stacks
+
+
+# --- Relógio (TMP-005) --------------------------------------------------------------------------
+
+func advance_time(_from_seconds: float, to_seconds: float) -> void:
+	_now = to_seconds
+	var ids: Array[String] = _buildings.keys()
+	ids.sort()
+	for instance_id: String in ids:
+		var instance := _buildings[instance_id]
+		if instance.state == BuildingInstance.State.BUILDING and instance.complete_at <= to_seconds + WorldClock.EPSILON:
+			_complete(instance, get_definition(instance.definition_id))
+
+
+## Próximo instante em que uma obra termina, para o relógio não atravessá-lo.
+func next_time_boundary(after_seconds: float) -> float:
+	var next := INF
+	for instance: BuildingInstance in _buildings.values():
+		if instance.state == BuildingInstance.State.BUILDING and instance.complete_at > after_seconds:
+			next = minf(next, instance.complete_at)
+	return next
+
+
+## Sincroniza o instante atual (a sessão chama ao carregar ou começar, antes de o relógio andar).
+func set_now(seconds: float) -> void:
+	_now = seconds
 
 
 ## Tira uma estrutura. Recusa (sem mudar nada) se ela ainda guarda itens: quem remove esvazia o
@@ -88,6 +207,8 @@ func remove(instance_id: String) -> bool:
 		return false
 	grid.release(instance_id)
 	_buildings.erase(instance_id)
+	if rest_point_id == instance_id:
+		rest_point_id = ""
 	building_removed.emit(instance_id)
 	return true
 
@@ -109,6 +230,24 @@ static func take_all_from(storage: Inventory) -> Array[ItemStack]:
 	return stacks
 
 
+## Se o jogador interage com a estrutura: obra não pronta (entregar materiais, ver o andamento)
+## ou estrutura pronta com função (guardar, fabricar, descansar).
+func is_interactable(instance: BuildingInstance) -> bool:
+	if not instance.is_complete():
+		return true
+	var definition := get_definition(instance.definition_id)
+	return instance.storage != null or definition.crafting_station or definition.rest_point
+
+
+## Escolhe o ponto de descanso (descansar numa cama ou fogueira pronta). Recusa outras estruturas.
+func set_rest_point(instance_id: String) -> bool:
+	var instance := get_building(instance_id)
+	if instance == null or not instance.is_complete() or not get_definition(instance.definition_id).rest_point:
+		return false
+	rest_point_id = instance_id
+	return true
+
+
 func get_building(instance_id: String) -> BuildingInstance:
 	return _buildings.get(instance_id)
 
@@ -125,12 +264,17 @@ func to_save_data() -> Dictionary:
 	ids.sort()
 	for instance_id: String in ids:
 		entries.append(_buildings[instance_id].to_save_data())
-	return {"version": SAVE_VERSION, "buildings": entries}
+	var data := {"version": SAVE_VERSION, "buildings": entries}
+	if not rest_point_id.is_empty():
+		data["rest_point_id"] = rest_point_id
+	return data
 
 
 ## Confere o save sem alterar o estado atual: estrutura, definições existentes e ocupação possível.
 func validate_save_data(data: Dictionary) -> Error:
 	if not data.get("buildings") is Array:
+		return ERR_INVALID_DATA
+	if data.has("rest_point_id") and not data["rest_point_id"] is String:
 		return ERR_INVALID_DATA
 	var trial := grid.duplicate_terrain()
 	var seen: Dictionary[String, bool] = {}
@@ -140,6 +284,9 @@ func validate_save_data(data: Dictionary) -> Error:
 		var instance := BuildingInstance.from_save_data(entry as Dictionary)
 		if seen.has(instance.id) or get_definition(instance.definition_id) == null:
 			return ERR_INVALID_DATA
+		for item_id: StringName in instance.delivered:
+			if not _registry.get_definition(item_id) is ItemDefinition:
+				return ERR_INVALID_DATA
 		seen[instance.id] = true
 		var cells := BuildGrid.footprint_cells(instance.origin, get_definition(instance.definition_id).footprint, instance.rotation)
 		if trial.occupy(cells, instance.id) != BuildGrid.PlacementError.NONE:
@@ -199,7 +346,8 @@ func load_save_data(data: Dictionary) -> Error:
 	for entry: Variant in data["buildings"]:
 		var instance := BuildingInstance.from_save_data(entry as Dictionary)
 		grid.occupy(preview_cells(instance.definition_id, instance.origin, instance.rotation), instance.id)
-		instance.storage = _new_storage(get_definition(instance.definition_id))
+		if instance.is_complete():
+			instance.storage = _new_storage(get_definition(instance.definition_id))
 		var saved: Variant = (entry as Dictionary).get("storage")
 		if saved is Dictionary:
 			var holder := instance.storage if instance.storage != null else Inventory.new(_registry, _inventory_settings(), 1)
@@ -211,5 +359,8 @@ func load_save_data(data: Dictionary) -> Error:
 			if not leftovers.is_empty():
 				_load_overflow.append({"cell": instance.origin, "stacks": leftovers})
 		_buildings[instance.id] = instance
+	rest_point_id = str(data.get("rest_point_id", ""))
+	if not _buildings.has(rest_point_id):
+		rest_point_id = ""
 	buildings_reset.emit()
 	return OK

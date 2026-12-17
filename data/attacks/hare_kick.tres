@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/attack_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"attack.hare_kick"
+name_key = "attack.hare_kick.name"
+base_damage = 4.0
+power_stat = &"physical_power"
+affinity_id = &"affinity.root"
+reach_cells = 1.0
+arc_degrees = 90.0
+windup_seconds = 0.15
+active_seconds = 0.1
+recovery_seconds = 0.45
+critical_chance = 0.05

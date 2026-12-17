@@ -1,6 +1,6 @@
 extends GutTest
-## Saves de exemplo de cada versão de formato continuam carregando (PER-002), e a migração do
-## formato 1 (F1) para o 2 (F2) preserva o que existia e dá começo válido aos módulos novos.
+## Saves de exemplo de cada versão de formato continuam carregando (PER-002), e as migrações
+## (1 → 2 → 3) preservam o que existia e dão começo válido aos módulos novos.
 
 const FIXTURES := "res://tests/fixtures/saves"
 const SessionScript := preload("res://src/core/session/game_session.gd")
@@ -33,10 +33,10 @@ func test_every_format_version_has_a_fixture() -> void:
 
 
 # REGRA: PER-002
-func test_format_1_save_loads_into_format_2() -> void:
+func test_format_1_save_loads_into_the_current_format() -> void:
 	var result: SaveStore.ReadResult = session.save_store.read_file(_fixture(1))
 	assert_eq(result.error, OK, result.message)
-	assert_eq(result.format_version, 2)
+	assert_eq(result.format_version, SaveStore.FORMAT_VERSION)
 	assert_eq(session.apply_save_data(result.modules), OK)
 	# O que existia continua igual.
 	assert_eq(session.base.get_buildings().size(), 3)
@@ -44,7 +44,8 @@ func test_format_1_save_loads_into_format_2() -> void:
 	assert_almost_eq(session.clock.processed_seconds, 2016.5, 0.001)
 	assert_eq(result.modules["player"]["position"], [-32.0, 176.0])
 	assert_eq(int(result.modules["player"]["facing"]), 4)
-	assert_eq(result.modules["companion"]["position"], [-16.0, 192.0])
+	assert_false(result.modules.has("companion"), "a criatura de cena virou criatura vinculada (formato 3)")
+	assert_eq(session.creatures.get_team().size(), 1)
 	assert_eq(_player().validate_save_data(result.modules["player"]), OK)
 	# Os módulos novos começam como uma partida nova.
 	var settings := registry.get_definition(&"config.character") as CharacterSettings
@@ -65,6 +66,20 @@ func test_migration_is_deterministic_and_does_not_touch_the_input() -> void:
 	var second := SaveMigrations.v1_to_v2(JSON.parse_string(text), registry)
 	assert_eq(JSON.stringify(first), JSON.stringify(second))
 	assert_eq(JSON.stringify(document), JSON.stringify(JSON.parse_string(text)), "a entrada não muda")
+
+
+# REGRA: PER-002
+func test_migration_2_to_3_is_deterministic_and_keeps_everything() -> void:
+	var text := FileAccess.get_file_as_string(_fixture(2))
+	var document: Dictionary = JSON.parse_string(text)
+	var first := SaveMigrations.v2_to_v3(document, registry)
+	assert_eq(JSON.stringify(first), JSON.stringify(SaveMigrations.v2_to_v3(JSON.parse_string(text), registry)))
+	assert_eq(JSON.stringify(document), JSON.stringify(JSON.parse_string(text)), "a entrada não muda")
+	for key: String in document["modules"]:
+		if key != "companion":
+			assert_eq(JSON.stringify(first["modules"][key]), JSON.stringify(document["modules"][key]), "módulo %s intacto" % key)
+	for key: String in [CreatureRoster.SAVE_KEY, FaunaState.SAVE_KEY, QuestLog.SAVE_KEY]:
+		assert_true(first["modules"].has(key), key)
 
 
 # REGRA: PER-002
@@ -98,3 +113,22 @@ func test_invalid_format_2_save_changes_nothing() -> void:
 func test_player_from_another_region_is_refused() -> void:
 	var module := {"version": 2, "region_id": "region.outra", "position": [0.0, 0.0], "facing": 0}
 	assert_eq(_player().validate_save_data(module), ERR_INVALID_DATA)
+
+
+# REGRA: PER-002
+# REGRA: CON-005
+# REGRA: CRI-001
+# O save do formato 3 carrega com obras, criaturas, fauna, missões e ponto de descanso.
+func test_format_3_save_loads_with_everything() -> void:
+	var result: SaveStore.ReadResult = session.save_store.read_file(_fixture(3))
+	assert_eq(result.error, OK, result.message)
+	assert_eq(session.apply_save_data(result.modules), OK)
+	var planned: Array = session.base.get_buildings().filter(func(building: BuildingInstance) -> bool: return building.state == BuildingInstance.State.PLANNED)
+	assert_eq(planned.size(), 1, "a obra planejada continua planejada")
+	assert_eq(planned[0].delivered[&"item.wood"], 6)
+	assert_ne(session.base.rest_point_id, "")
+	assert_eq(session.creatures.size(), 2)
+	assert_eq(session.creatures.get_team()[0].level, 2)
+	assert_almost_eq(session.fauna.get_life(&"hare_b"), 10.0, 0.001)
+	assert_eq(session.quests.get_progress(&"quest.first_steps", 0), 3)
+	assert_true(session.character.has_effect("exhausted"))

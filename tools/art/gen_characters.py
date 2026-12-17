@@ -208,6 +208,57 @@ def creature_parts(forward: np.ndarray, phase: float):
     return parts, eyes
 
 
+MOSS = [(34, 52, 44), (62, 86, 62), (100, 124, 80), (146, 164, 104)]
+MOSS_BELLY = [(120, 116, 96), (170, 164, 136), (210, 204, 176), (236, 232, 210)]
+BRISTLE = [(40, 36, 44), (70, 64, 70), (106, 98, 98), (146, 138, 128)]
+SPINE = [(70, 60, 56), (128, 116, 104), (186, 176, 160), (232, 226, 210)]
+TUSK = [(150, 140, 120), (200, 192, 170), (236, 230, 212), (252, 250, 240)]
+
+
+def hare_parts(forward: np.ndarray, phase: float):
+    """Lebre-musgo: corpo redondo e baixo, patas traseiras fortes, orelhas longas."""
+    hop = abs(math.sin(phase)) * 1.6
+    w = lambda local: local_to_world(forward, local)  # noqa: E731
+    parts: list[Sphere] = []
+    for side in (-1.5, 1.5):
+        parts.append(Sphere(w((side, -1.6, 1.4 + hop * 0.3)), 1.6, MOSS))
+        parts.append(Sphere(w((side * 0.8, 1.8, 1.0 + hop * 0.6)), 0.9, MOSS))
+    parts.append(Sphere(w((0.0, -0.6, 4.2 + hop)), 3.4, MOSS))
+    parts.append(Sphere(w((0.0, 0.6, 3.6 + hop)), 2.4, MOSS_BELLY))
+    parts.append(Sphere(w((0.0, -3.6, 4.8 + hop)), 1.2, MOSS_BELLY))
+    head = w((0.0, 2.6, 6.6 + hop))
+    parts.append(Sphere(head, 2.3, MOSS))
+    parts.append(Sphere(head + w((0.0, 1.8, -0.6)), 0.9, MOSS_BELLY))
+    for side in (-0.9, 0.9):
+        parts += chain(head + w((side, -0.6, 1.6)), head + w((side * 1.6, -2.4, 6.2)), 0.9, 0.6, MOSS, 5)
+    eyes = [(head + w((sx, 2.0, 0.4)), (24, 18, 24)) for sx in (-1.0, 1.0)]
+    return parts, eyes
+
+
+def bristle_parts(forward: np.ndarray, phase: float):
+    """Eriçado: corpo pesado e baixo, cabeça grande com presas e crista de espinhos de pedra."""
+    step = math.sin(phase) * 1.2
+    bob = abs(math.sin(phase)) * 0.4
+    w = lambda local: local_to_world(forward, local)  # noqa: E731
+    parts: list[Sphere] = []
+    for side, front, sign in ((-2.0, 2.6, 1.0), (2.0, 2.6, -1.0), (-2.0, -2.6, -1.0), (2.0, -2.6, 1.0)):
+        top = w((side, front, 3.4 + bob))
+        paw = w((side, front + sign * step, 0.8))
+        parts += chain(top, paw, 1.3, 1.1, BRISTLE, 4)
+    for front, r in ((-2.6, 3.6), (0.0, 4.2), (2.4, 3.8)):
+        parts.append(Sphere(w((0.0, front, 5.2 + bob)), r, BRISTLE))
+    for index, front in enumerate(np.linspace(-3.0, 2.6, 6)):
+        for side in (-1.1, 0.0, 1.1):
+            parts.append(Sphere(w((side, front, 9.6 + bob - abs(front) * 0.3 - abs(side) * 0.8)), 1.25 - 0.05 * index, SPINE))
+    head = w((0.0, 5.4, 5.6 + bob))
+    parts.append(Sphere(head, 3.0, BRISTLE))
+    parts.append(Sphere(head + w((0.0, 2.6, -1.0)), 1.5, SPINE))
+    for side in (-1.4, 1.4):
+        parts += chain(head + w((side, 2.4, -1.4)), head + w((side * 1.3, 3.4, 0.6)), 0.6, 0.35, TUSK, 3)
+    eyes = [(head + w((sx, 2.2, 0.9)), (200, 60, 40)) for sx in (-1.3, 1.3)]
+    return parts, eyes
+
+
 def sheet(name: str, builder, size: tuple[int, int], anchor: tuple[int, int], fps: float) -> None:
     width, height = size
     image = Image.new("RGBA", (width * WALK_FRAMES, height * len(SCREEN_DIRECTIONS)))
@@ -227,7 +278,9 @@ def sheet(name: str, builder, size: tuple[int, int], anchor: tuple[int, int], fp
 def main() -> None:
     look = Appearance()
     sheet("player", lambda forward, phase: player_parts(forward, phase, look), (24, 34), (12, 31), 8.0)
-    sheet("companion", creature_parts, (24, 20), (12, 17), 10.0)
+    sheet("ember_fox", creature_parts, (24, 20), (12, 17), 10.0)
+    sheet("moss_hare", hare_parts, (24, 20), (12, 17), 10.0)
+    sheet("bristleback", bristle_parts, (32, 24), (16, 20), 8.0)
     print("personagem e criatura gerados em", OUT)
 
 

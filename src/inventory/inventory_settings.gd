@@ -18,6 +18,9 @@ func stack_limit(definition: ItemDefinition) -> int:
 	match definition.kind:
 		ItemDefinition.Kind.MATERIAL:
 			return material_stack_limit
-		ItemDefinition.Kind.CONSUMABLE:
+		ItemDefinition.Kind.CONSUMABLE, ItemDefinition.Kind.DEVICE:
 			return consumable_stack_limit
+		ItemDefinition.Kind.QUEST:
+			# Itens de missão não ocupam espaços: ficam com as missões (INV-006).
+			return 0
 	return 1

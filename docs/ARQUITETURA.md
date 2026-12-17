@@ -2,7 +2,7 @@
 
 Referência da organização técnica do jogo. As regras de negócio estão em [REGRAS.md](REGRAS.md); as convenções de código, em [PADROES.md](PADROES.md); as decisões que justificam esta arquitetura, em [decisions/](decisions/README.md).
 
-**Estado (16/12/2026):** a F1 implementou o núcleo, a entrada, a grade de construção, o terreno com elevação, a navegação e a cena de protótipo; a F2, personagem, inventário, equipamento, consumíveis, baú, coleta, itens no chão e região em dados. Os demais módulos são criados na fase indicada em [ROADMAP.md](ROADMAP.md); a árvore de diretórios no fim deste documento marca o que já existe.
+**Estado (16/12/2026):** a F1 implementou o núcleo, a entrada, a grade de construção, o terreno com elevação, a navegação e a cena de protótipo; a F2, personagem, inventário, equipamento, consumíveis, baú, coleta, itens no chão e região em dados; a F3, obras com materiais, componentes compartilhados, combate, criaturas vinculadas e selvagens, fabricação e missões. Os demais módulos são criados na fase indicada em [ROADMAP.md](ROADMAP.md); a árvore de diretórios no fim deste documento marca o que já existe.
 
 ## 1. Visão geral
 
@@ -54,15 +54,16 @@ Por que o domínio fica em `RefCounted` e não em nós: testes sem árvore de ce
 |---|---|---|---|---|---|---|---|
 | **core** | Eventos globais, relógio, registro e validação de definições, sessão (raiz de composição), save e migrações, preferências, entrada por contextos | shared | Definições de `data/`, saves, preferências, entrada | `EventBus`, `Settings`, `InputRouter`, `DataRegistry`, `GameSession` (autoloads); `WorldClock`, `SaveStore`, `SaveMigrations`, `DefinitionRegistry`, `InputActions`, `InputContexts`, `PlayerSettings`, `NewGameState` | GER-003, GER-007, TMP-001, TMP-002, TMP-005, PER-*, ACE-001, ACE-002, ACE-008 | Registro recusa ID duplicado e referência quebrada; relógio não perde nem repete tempo; save ida e volta e migração; contextos de entrada | F1–F2 |
 | **shared** | Funções puras e tipos utilitários | nada | — | `IsoMath`, geração de IDs | VIS-001, GER-003 | Conversões de coordenadas | F0 |
-| **character** | Movimento, atributos, valores derivados, Vida, Vigor, Energia, modificadores e efeitos do jogador | core | Ações de entrada, modificadores por fonte (equipamento, efeitos), tempo | `CharacterStats` (consumidor do relógio), `CharacterSettings`, `StatModifier`, posição lógica | MOV-*, PRG-002, PRG-007 a PRG-011, CMB-002, CMB-008 | Fórmulas, limites, modificadores, regeneração por intervalo, efeitos | F1–F2 |
-| **components** | Vida, Vigor, Energia, efeitos, habilidades compartilhadas entre jogador, criaturas e inimigos (CMB-003) | core | Dano, curas, efeitos | Sinais de mudança e derrota | CMB-002 a CMB-005 | Limites, regeneração, acúmulo | F3–F4 (na F2 os recursos e modificadores vivem em `CharacterStats`; são extraídos para cá quando a criatura e os inimigos precisarem deles) |
-| **combat** | Ações de combate, cálculo de dano e tabela de afinidades | components, core | Atacante, alvo, habilidade, definições de afinidade | Resultado do dano, eventos de abate | CMB-001, CMB-006, CMB-007 | Cada etapa do cálculo; tabela só com afinidades existentes | F3 (básico), F4 |
-| **inventory** | Itens, inventário em espaços, equipamento, durabilidade | core, character (`StatModifier` dos equipamentos) | Itens de coleta, transferências, pedidos da interface | `Inventory` e `Equipment` (API pública: `fit_count`, `add`, `take`, `put`, `move`, `move_to`, `transfer_to`), `ItemStack`, `ItemDefinition`, `ItemUse` (uso de consumíveis sobre o `CharacterStats`); `MaterialProvider` na F3 | INV-001 a INV-005, INV-007, INV-008 | Empilhamento, transbordo, recusa atômica, transferência, durabilidade, equipamento | F2 |
+| **character** | Movimento, atributos e fórmulas do jogador, combate do jogador (ataque, habilidade, esquiva, lançamento do vínculo) | core, components, combat | Ações de entrada, modificadores por fonte (equipamento, efeitos), tempo | `CharacterStats` (consumidor do relógio; compõe `ModifierSet` e `ResourcePools`), `CharacterSettings`, `PlayerCombat`, posição lógica | MOV-*, PRG-002, PRG-007 a PRG-011, CMB-002, CMB-008, CMB-010 | Fórmulas, limites, modificadores, regeneração por intervalo, efeitos | F1–F3 |
+| **components** | Vida, Vigor, Energia, modificadores e efeitos compartilhados entre jogador, criaturas e inimigos (CMB-003) | core | Dano, curas, efeitos, tempo | `ResourcePools`, `ModifierSet`, `StatModifier`, `StatIds` | CMB-002, CMB-003, CMB-005, PRG-009, PRG-010 | Limites, regeneração, efeitos com duração | F3 (extraídos do `CharacterStats`) |
+| **combat** | Golpes, cálculo de dano, afinidades, acerto e resolução | components, core, world (terreno e alcance) | Atacante, alvo, golpe, definições de afinidade | `CombatSettings` (tabela de afinidades, esquiva, derrota), `AttackDefinition`, `AttackRunner`, `DamageCalculator`, `CombatGeometry`, `Combatant`, `CombatService` (sinais `struck` e `defeated`) | CMB-001, CMB-003, CMB-004, CMB-007, CMB-010 | Cada etapa do cálculo; tabela só com afinidades existentes; acerto por forma lógica; recarga | F3 (básico), F4 |
+| **inventory** | Itens, inventário em espaços, equipamento, durabilidade, provedor de materiais | core, components (`StatModifier`), character (uso de consumíveis) | Itens de coleta, transferências, pedidos da interface | `Inventory` e `Equipment` (API pública: `fit_count`, `add`, `take`, `put`, `move`, `move_to`, `transfer_to`), `ItemStack`, `ItemDefinition`, `ItemUse` (uso de consumíveis sobre o `CharacterStats`), `MaterialProvider` (inventário e baús em ordem, CON-008) | INV-001 a INV-005, INV-007, INV-008 | Empilhamento, transbordo, recusa atômica, transferência, durabilidade, equipamento | F2 |
 | **world** | Regiões em dados, terreno, recursos e coleta, itens no chão, regeneração, transições, exploração, eventos, influência | core, inventory (API pública) | Ações de coleta, tempo | `RegionDefinition`, `RegionState` (consumidor do relógio), `RegionBuilder`, `GatheringService`, `WorldItems`, `ItemTransfer` | COL-*, MUN-001 a MUN-003, MUN-009 | Regressão da região do protótipo; coleta sem perda; montes no chão; regeneração no instante certo | F1 (cena de teste), F2–F9 |
-| **creatures** | Espécies, instâncias, vínculo (captura), equipe, afinidade, capacidades | core, components | Ações de captura, tempo, comida | Instâncias de criatura, aptidões por capacidade | CRI-* | Chance de captura, instância independente, classificação válida | F1 (navegação), F3, F5 |
-| **base** | Grade de construção, posicionamento, obras, produção, trabalhadores, armazenamento da base, funcionamento à distância | core, inventory e creatures (via contratos) | Pedidos de construção, materiais, trabalhadores, tempo | Estruturas (com armazenamento opcional: `find_storage_near`, `take_all_stored`), filas de produção e tarefas, relatório de retorno | CON-*, INV-009, PRD-*, TRB-*, TMP-003 | Validação por motivo; equivalência entre simulação detalhada e à distância | F1 (grade), F3, F6–F7 |
+| **creatures** | Espécies, traços, instâncias vinculadas, equipe, vínculo, companheiras e selvagens no mundo | core, components, combat (golpes e participantes) | Vínculo, tempo, comandos | `SpeciesDefinition`, `CreatureTraitDefinition`, `CreatureSettings`, `CreatureInstance`, `CreatureRoster` (consumidor do relógio), `Binding`; nós `CompanionCreature`, `WildCreature`, `CreatureDirector` | CRI-001 a CRI-005, CRI-011 a CRI-013, CMB-009 | Chance de vínculo monotônica e com teto; instância independente; equipe limitada; save | F1 (navegação), F3, F5 |
+| **base** | Grade de construção, posicionamento, obras, produção, trabalhadores, armazenamento da base, funcionamento à distância | core, inventory e creatures (via contratos) | Pedidos de construção, materiais, trabalhadores, tempo | Estruturas com estado de obra (consumidor do relógio), entrega de materiais, devolução, armazenamento, ponto de descanso; `ConstructionSettings` | CON-*, INV-009, CMB-006, PRD-*, TRB-*, TMP-003 | Validação por motivo; equivalência entre simulação detalhada e à distância | F1 (grade), F3, F6–F7 |
+| **crafting** | Receitas e fabricação manual | core, inventory | Pedido de fabricação, provedor de materiais | `RecipeDefinition`, `Crafting` | PRD-001, PRD-004 | Tudo ou nada; excedente | F3 |
 | **progression** | Talentos, especializações, pesquisa | core | Experiência, pontos | Modificadores para outros módulos | PRG-* | Requisitos de talento | F8 |
-| **quests** | Objetivos e progresso de missões | core (só eventos) | Eventos do jogo | Progresso, recompensas | MUN-004 | Avanço por evento | F3 |
+| **quests** | Missões em dados, progresso por eventos, itens de missão | core (só eventos), inventory (recompensas) | Eventos do jogo (`EventBus`) | `QuestDefinition`, `QuestObjective`, `QuestLog` | MUN-004, MUN-010, INV-006 | Avanço por evento; cadeia; entrega; save | F3 |
 | **threats** | Ameaças à base e eventos regionais | core, world, base (via contratos) | Tempo, influência, configuração | Avisos e eventos de ameaça | MUN-005 a MUN-007 | Aviso prévio; nenhuma perda irreversível | F9 |
 | **knowledge** | Diário de conhecimento | core (só eventos) | Descobertas | Entradas e desbloqueios | — | Persistência e desbloqueio | F8 |
 | **presentation** | Ordenação, luz, sombra, oclusão, shaders, VFX | adaptadores (leitura) | Estado e sinais | Imagem | VIS-* | Checklist visual manual | F1 |
@@ -86,10 +87,16 @@ flowchart LR
     quests --> core
     base --> core
     combat --> components
+    combat --> world
     creatures --> components
+    creatures --> combat
     character --> core
-    character -.-> components
+    character --> components
+    character --> combat
+    inventory --> components
     inventory --> character
+    crafting --> inventory
+    quests --> inventory
     world --> inventory
     base --> inventory
     base -. MaterialProvider .-> inventory
@@ -101,7 +108,10 @@ flowchart LR
 
 Leia "A → B" como "A depende de B", a mesma convenção do diagrama da seção 1. As linhas tracejadas são contratos: o módulo de origem conhece só o contrato, nunca a classe concreta do destino.
 
-- **`character -.-> components`:** planejado; na F2 os recursos ainda estão em `CharacterStats`.
+- **`components`:** desde a F3 os recursos e os modificadores são componentes (CMB-003). `StatModifier` e a lista de estatísticas (`StatIds`) moram aqui, para o inventário e as criaturas não dependerem do personagem.
+- **`combat --> world`:** o acerto usa o terreno lógico (nível e rampas) e a regra de alcance de `Interaction` (VIS-003).
+- **`creatures --> combat`:** companheiras e selvagens são participantes do combate e usam `AttackRunner`; o combate não conhece criaturas.
+- **`quests --> inventory`:** a missão entrega a recompensa no inventário; as missões recebem acontecimentos só pelo `EventBus`, ligado pela sessão (MUN-004).
 - **`world --> inventory`:** o mundo usa a API pública do inventário (`fit_count`, `add`, `take`, `put`) e as pilhas (`ItemStack`); o inventário não conhece o mundo. Por ser uma dependência num sentido só, para um módulo mais baixo, não precisa de contrato separado.
 - **`base --> inventory`:** uma construção com armazenamento (o baú, INV-009) guarda um `Inventory` próprio, criado e salvo pela `BaseState`. É a mesma dependência num sentido só de `world --> inventory`: a base usa a API pública e o inventário não conhece a base. O pedido de materiais das obras (F3) continua indo pelo contrato `MaterialProvider`.
 - **`inventory --> character`:** equipamentos declaram `StatModifier` e validam a estatística alvo em `CharacterStats.is_stat`. O personagem não conhece o equipamento: a `GameSession` entrega a ele os modificadores do equipamento por fonte (PRG-010).
@@ -201,6 +211,7 @@ Ver [ADR 0005](decisions/0005-persistencia.md) e as regras PER-001 a PER-005.
 - Serviços de domínio são registrados pela `GameSession`; participantes de cena (jogador, criatura) se registram ao entrar na árvore e saem ao sair. Uma partida nova troca só os serviços de domínio.
 - O `SaveStore` monta um documento `{format_version, game_version, saved_at, modules: {...}}`, grava em `user://saves/<slot>/save.json` de forma atômica e mantém três backups.
 - Carregar: lê o arquivo → valida a estrutura → aplica migrações em ordem → cada participante valida a sua parte → só então todos aplicam. Qualquer falha cancela aquele arquivo inteiro, e a `GameSession` tenta os backups do mais recente ao mais antigo; se usar um, avisa (`EventBus.game_loaded` com `from_backup`). Um save de versão mais nova que o jogo nunca é trocado por um backup.
+- **Formato 3 (F3):** módulos novos `creatures` (criaturas vinculadas, equipe e comandos), `fauna` (selvagens: Vida das feridas e volta das ausentes) e `quests` (missões ativas, concluídas e itens de missão); `base` ganha o estado de obra das estruturas não prontas e o ponto de descanso; sai `companion` (a criatura da cena virou criatura vinculada). Migração 2 → 3 determinística.
 - **Formato 2 (F2):** módulos `clock` (com `processed_seconds`), `base`, `player` (com `region_id`), `companion`, `character`, `inventory`, `equipment`, `world_items` e `region`. `GameSession.save_game` entrega todo o tempo pendente antes de salvar (R9). Na F2, as construções com armazenamento ganharam o campo opcional `storage` dentro de `base`, sem mudar o número do formato: saves anteriores não têm baús e continuam carregando.
 - **Retirar construções:** passa por `GameSession.remove_building`, que joga no chão o conteúdo de um baú antes de tirá-lo (INV-009) e desfaz tudo se o chão recusar.
 - Migrações ficam em `src/core/save/migrations/save_migrations.gd`, uma função por versão, determinísticas e sem cena; cada versão de formato tem um save de exemplo em `tests/fixtures/saves/format_vN/`. A migração 1 → 2 preserva o que existia e dá aos módulos novos o começo de uma partida nova (`NewGameState`, o mesmo da partida nova), com IDs derivados do conteúdo.
@@ -241,36 +252,43 @@ herologia/
 ├── docs/                  ✅ Documentação técnica e ADRs (ignorada pelo Godot)
 ├── addons/gut/            ✅ GUT 9.7.1
 ├── assets/prototype/      ✅ Arte PROVISÓRIA gerada por tools/art (só o poste de luz da F1)
-├── assets/generated/      ✅ Arte procedural gerada por tools/art (ADR 0014): blocos do terreno, vegetação, construções, recursos, monte no chão, ícones de itens, personagem e criatura
+├── assets/generated/      ✅ Arte procedural gerada por tools/art (ADR 0014): blocos do terreno, vegetação, construções, recursos, monte no chão, ícones de itens, personagem e três espécies de criatura
 ├── data/                  ✅ Definições .tres
-│   ├── buildings/         ✅ caixote, cabana, mureta (protótipo)
-│   ├── config/            ✅ relógio, velocidades, personagem, inventário, partida nova
-│   ├── items/             ✅ materiais, ferramenta e equipamentos de exemplo
+│   ├── buildings/         ✅ caixote, cabana, mureta, baú, fogueira, cama, bancada, cerca (com custo e tempo de obra)
+│   ├── affinities/        ✅ afinidades de combate (CMB-007)
+│   ├── attacks/           ✅ golpes do jogador e das criaturas
+│   ├── creatures/         ✅ species/ (espécies) e traits/ (famílias, origens, capacidades)
+│   ├── recipes/           ✅ receitas da bancada
+│   ├── quests/            ✅ missões de tutorial
+│   ├── config/            ✅ relógio, velocidades, personagem, inventário, partida nova, combate, criaturas, obras
+│   ├── items/             ✅ materiais, ferramenta, armas, equipamentos, consumíveis, dispositivo de vínculo, item de missão
 │   ├── resources/         ✅ rochas, galhos, arbustos de frutinhas e hortelã (recursos coletáveis)
 │   └── regions/           ✅ região do protótipo
 ├── locale/                ✅ strings.csv (pt_BR e en)
 ├── src/
 │   ├── core/              ✅ EventBus, Settings, InputRouter, DataRegistry, GameSession, relógio, save e migrações, entrada, preferências
 │   ├── shared/            ✅ IsoMath, InstanceId
-│   ├── world/             ✅ terrain/, navigation/, props/, region/ (regiões em dados), gathering/ (coleta), items/ (itens no chão)
+│   ├── world/             ✅ terrain/, navigation/, props/, region/ (regiões em dados), gathering/ (coleta e interação), items/ (itens no chão), fauna/ (selvagens)
 │   ├── base/              ✅ BuildGrid, BaseState, BuildingDefinition/Instance, BuildingView, BuildController
-│   ├── character/         ✅ ElevationBody, PlayerCharacter, MovementSettings, stats/ (atributos, recursos, modificadores)
-│   ├── creatures/         ✅ CompanionCreature (protótipo de navegação)
+│   ├── character/         ✅ ElevationBody, PlayerCharacter, PlayerCombat, MovementSettings, stats/ (atributos e fórmulas)
+│   ├── creatures/         ✅ espécies, instâncias, equipe, vínculo; CompanionCreature, WildCreature, view/ (CreatureDirector)
 │   ├── presentation/      ✅ oclusão, dia e noite, luz radial, folhas de sprite, 8 direções, arte gerada (GeneratedArt), terrain/ (shader do chão)
-│   ├── ui/                ✅ HUD do protótipo, painel de tempo, inventory/ (interface do inventário)
+│   ├── ui/                ✅ HUD do protótipo, painel de tempo, inventory/, crafting/ (bancada), world/ (barra de Vida)
 │   ├── prototype/         ✅ cena do protótipo técnico, captura e medição
 │   ├── inventory/         ✅ itens, inventário, equipamento
-│   ├── components/        ⏳ F3/F4  recursos e efeitos compartilhados com criaturas e inimigos
-│   ├── combat/            ⏳ F3 (básico) / F4
-│   ├── quests/            ⏳ F3
+│   ├── components/        ✅ ResourcePools, ModifierSet, StatModifier, StatIds (CMB-003)
+│   ├── combat/            ✅ afinidades, golpes, dano, acerto, CombatService
+│   ├── crafting/          ✅ receitas e fabricação
+│   ├── quests/            ✅ missões, objetivos, QuestLog
 │   ├── progression/       ⏳ F8
 │   ├── knowledge/         ⏳ F8
 │   └── threats/           ⏳ F9
 ├── source_art/            ⏳ quando houver  arquivos-fonte de arte, com .gdignore
 ├── tests/
-│   ├── unit/              ✅ core, base, character, inventory, shared, world
-│   ├── integration/       ✅ data, input, persistence, world
-│   ├── manual/            ✅ checklist visual 2.5D
+│   ├── unit/              ✅ core, base, character, combat, creatures, inventory, quests, shared, world
+│   ├── integration/       ✅ data, gameplay, input, persistence, scene, world
+│   ├── helpers/           ✅ ConstructionHelper (obra pronta pelo caminho normal)
+│   ├── manual/            ✅ checklist visual 2.5D e roteiros das sessões manuais
 │   ├── fixtures/          ✅ saves de exemplo por versão de formato (PER-002) e dados inválidos de propósito (GER-007)
 │   └── results/           Resultados locais de medição e captura (ignorados)
 ├── tools/                 ✅ testes, documentação, arte provisória, medição (ignorados pelo Godot)

@@ -6,7 +6,9 @@ extends Node
 var registry := DefinitionRegistry.new()
 
 
-func _ready() -> void:
+## Carrega ao entrar na árvore (antes da cena principal entrar), para a partida poder começar
+## no `_enter_tree` dela.
+func _enter_tree() -> void:
 	registry.load_directory(DataRegistryPaths.DATA_ROOT)
 	for problem: String in registry.errors:
 		push_error("DataRegistry: " + problem)

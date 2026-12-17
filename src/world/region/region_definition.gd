@@ -15,6 +15,8 @@ extends GameDefinition
 @export var props: Array[RegionProp] = []
 @export var resources: Array[RegionResource] = []
 @export var buildings: Array[RegionBuilding] = []
+## Criaturas selvagens (CMB-009), cada uma com seu ponto de surgimento.
+@export var spawns: Array[RegionSpawn] = []
 ## Arbustos decorativos (sem colisão) espalhados pela semente.
 @export_range(0, 500, 1) var bush_count: int = 0
 @export var player_start: Vector2i = Vector2i.ZERO
@@ -74,6 +76,15 @@ func _validate_fields() -> PackedStringArray:
 	for index: int in buildings.size():
 		if buildings[index] == null or buildings[index].building_id == &"" or not has_cell(buildings[index].origin):
 			problems.append("buildings[%d] inválido (estrutura ou célula)" % index)
+	var spawn_ids: Dictionary[StringName, bool] = {}
+	for index: int in spawns.size():
+		var spawn := spawns[index]
+		if spawn == null or spawn.spawn_id == &"" or spawn.species_id == &"" or not has_cell(spawn.cell):
+			problems.append("spawns[%d] inválido (id, espécie ou célula)" % index)
+		elif spawn_ids.has(spawn.spawn_id):
+			problems.append("spawns[%d]: spawn_id '%s' repetido" % [index, spawn.spawn_id])
+		else:
+			spawn_ids[spawn.spawn_id] = true
 	if not has_cell(player_start) or not has_cell(companion_start):
 		problems.append("player_start ou companion_start fora da região")
 	return problems
@@ -90,4 +101,15 @@ func validate_references(registry: DefinitionRegistry) -> PackedStringArray:
 		var problem := check_reference(registry, buildings[index].building_id, "building", "buildings[%d].building_id" % index)
 		if not problem.is_empty():
 			problems.append(problem)
+	for index: int in spawns.size():
+		var problem := check_reference(registry, spawns[index].species_id, "species", "spawns[%d].species_id" % index)
+		if not problem.is_empty():
+			problems.append(problem)
 	return problems
+
+
+func get_spawn(spawn_id: StringName) -> RegionSpawn:
+	for spawn: RegionSpawn in spawns:
+		if spawn.spawn_id == spawn_id:
+			return spawn
+	return null

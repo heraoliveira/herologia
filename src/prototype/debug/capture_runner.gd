@@ -42,13 +42,14 @@ func _run() -> void:
 	# Navegação: a criatura sobe ao platô pela rampa.
 	_set_time(0.5)
 	_place_player(Vector2i(12, 12))
-	world.companion.position = IsoMath.cell_to_screen(Vector2i(11, 13))
-	world.companion.command_to(IsoMath.cell_to_screen(Vector2i(18, 10)))
+	var companion := world.creatures.first_companion()
+	companion.position = IsoMath.cell_to_screen(Vector2i(11, 13))
+	companion.command_to(IsoMath.cell_to_screen(Vector2i(18, 10)))
 	await _wait(2.5)
 	await _shot_here("12_criatura_a_caminho", 0.0)
 	await _wait(6.0)
-	var arrived := IsoMath.screen_to_cell(world.companion.position)
-	report.append("criatura chegou em %s (nível %d, modo %s), alvo (18, 10)" % [arrived, world.companion.elevation, CompanionCreature.Mode.keys()[world.companion.mode]])
+	var arrived := IsoMath.screen_to_cell(companion.position)
+	report.append("criatura chegou em %s (nível %d, modo %s), alvo (18, 10)" % [arrived, companion.elevation, CompanionCreature.Mode.keys()[companion.mode]])
 	await _shot_here("13_criatura_no_plato", 0.0)
 
 	# Save e load.
@@ -79,9 +80,8 @@ func _run() -> void:
 	# Baú, consumíveis e ficha do personagem (F2).
 	_place_player(Vector2i(3, 9))
 	await _shot_here("16_frutinhas_e_ervas", 0.3)
-	var placed := GameSession.base.place(&"building.chest", Vector2i(13, 12), 0)
-	report.append("baú colocado: %s" % BuildGrid.ERROR_KEYS[placed.error])
-	var chest := placed.instance
+	var chest := _build_now(&"building.chest", Vector2i(13, 12))
+	report.append("baú pronto: %s" % (chest != null and chest.is_complete()))
 	chest.storage.add(ItemStack.new(&"item.berry", 5))
 	chest.storage.add(ItemStack.new(&"item.mint_leaf", 2))
 	_place_player(Vector2i(12, 11))
@@ -101,11 +101,57 @@ func _run() -> void:
 	await _shot_here("19_ficha_do_personagem", 0.3)
 	world.inventory_panel.close()
 
+	# F3: obra, estruturas novas, bancada, combate, vínculo e missões.
+	_place_player(Vector2i(9, 15))
+	var site := GameSession.base.place(&"building.small_hut", Vector2i(2, 19), 0).instance
+	_build_now(&"building.campfire", Vector2i(8, 17))
+	_build_now(&"building.bed", Vector2i(11, 17))
+	var bench := _build_now(&"building.workbench", Vector2i(6, 14))
+	_build_now(&"building.fence", Vector2i(12, 14))
+	report.append("obra planejada: %s" % (site != null and site.state == BuildingInstance.State.PLANNED))
+	_set_time(0.97)
+	await _shot_here("20_obra_e_estruturas", 0.4)
+	_set_time(0.45)
+	for item: StringName in [&"item.fiber", &"item.wood", &"item.stone"]:
+		GameSession.inventory.add(ItemStack.new(item, 10))
+	world.crafting_panel.open()
+	await _shot_here("21_bancada", 0.3)
+	report.append("bancada aberta: %s" % world.crafting_panel.visible)
+	world.crafting_panel.close()
+	var bristle: WildCreature = world.creatures.wilds.get(&"bristle_a")
+	_place_player(bristle.spawn.cell + Vector2i(-2, 0))
+	world.player.aim_screen_point = bristle.position
+	await _wait(4.0)
+	world.player_combat._on_action(&"attack_primary")
+	await _shot_here("22_combate", 0.25)
+	report.append("eriçado atacou: %s" % (GameSession.character.get_resource(CharacterStats.Pool.LIFE) < GameSession.character.get_stat(&"life_max")))
+	for strike: int in 12:
+		if bristle == null or not is_instance_valid(bristle) or bristle.combatant.is_defeated():
+			break
+		world.player.aim_screen_point = bristle.position
+		world.player_combat._on_action(&"attack_primary")
+		await _wait(0.6)
+	report.append("eriçado derrotado: %s" % (not GameSession.fauna.is_present(&"bristle_a")))
+	report.append("missões: %s" % [GameSession.quests.get_active()])
+	await _shot_here("23_depois_do_combate", 0.3)
+
 	var file := FileAccess.open(output_dir.path_join("relatorio.txt"), FileAccess.WRITE)
 	file.store_string("\n".join(report) + "\n")
 	file.close()
 	print("CAPTURA: ", "; ".join(report))
 	get_tree().quit()
+
+
+## Estrutura pronta pelo caminho normal: materiais entregues e tempo de obra pelo relógio.
+func _build_now(definition_id: StringName, origin: Vector2i) -> BuildingInstance:
+	var instance := GameSession.base.place(definition_id, origin, 0).instance
+	if instance == null:
+		return null
+	for amount: ItemAmount in GameSession.base.get_definition(definition_id).cost:
+		GameSession.inventory.add(ItemStack.new(amount.item_id, amount.count))
+	GameSession.base.deliver(instance.id, GameSession.material_provider())
+	GameSession.clock.skip_hours(0.5)
+	return instance
 
 
 func _shot(file_name: String, cell: Vector2i, time_of_day: float, settle: float = 0.25) -> void:

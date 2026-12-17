@@ -269,6 +269,95 @@ def low_wall(length: int, seed: int):
     return faces
 
 
+# --- F3: estruturas do loop (fogueira, cama, bancada, cerca) ----------------------------------
+
+def solid(palette, base_tone: float = 0.0, grain: float = 0.0, seed: int = 0):
+    """Material liso com luz por face e um grão leve (ruído por pixel do material)."""
+    def material(u, v, face):
+        tone = shade_for(face) + base_tone + (0.5 if face.tag == "top" else 0.0)
+        if grain:
+            tone += (hash01(int(u * 12), int(v * 12), seed) - 0.5) * grain
+        return ramp(palette, tone)
+    return material
+
+
+def box(x0, y0, x1, y1, z0, z1, material):
+    """Caixa com as quatro laterais e o topo (todas modeladas: qualquer rotação mostra fechado)."""
+    faces = []
+    faces += iso.quad((x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0), material)
+    faces += iso.quad((x1, y1, z1), (x1, y0, z1), (x1, y0, z0), (x1, y1, z0), material)
+    faces += iso.quad((x0, y0, z1), (x0, y1, z1), (x0, y1, z0), (x0, y0, z0), material)
+    faces += iso.quad((x1, y0, z1), (x0, y0, z1), (x0, y0, z0), (x1, y0, z0), material)
+    faces += iso.quad((x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), material, "top")
+    return faces
+
+
+FLAME = [(150, 40, 24), (220, 92, 34), (250, 160, 60), (255, 222, 130)]
+EMBER = [(60, 24, 24), (120, 40, 30), (190, 70, 36), (236, 120, 50)]
+
+
+def campfire(seed: int):
+    """Fogueira: anel de pedras, lenha cruzada, brasas e chama em camadas."""
+    faces = []
+    stone = solid(style.STONE, 0.3, 1.2, seed)
+    for index in range(9):
+        angle = index / 9 * math.tau
+        cx, cy = 0.5 + math.cos(angle) * 0.33, 0.5 + math.sin(angle) * 0.33
+        r = 0.07 + hash01(index, seed) * 0.03
+        faces += box(cx - r, cy - r, cx + r, cy + r, 0, 3 + hash01(seed, index) * 2, stone)
+    log = solid(style.BARK, 0.6, 1.0, seed)
+    faces += box(0.3, 0.45, 0.7, 0.55, 0, 3, log)
+    faces += box(0.45, 0.3, 0.55, 0.7, 2, 5, log)
+    faces += box(0.38, 0.38, 0.62, 0.62, 0, 2, solid(EMBER, 1.0))
+    flame = solid(FLAME, 1.4)
+    faces += box(0.42, 0.42, 0.58, 0.58, 3, 10, flame)
+    faces += box(0.46, 0.46, 0.54, 0.54, 9, 14, solid(FLAME, 2.2))
+    return faces
+
+
+def bed(seed: int):
+    """Cama de 1 × 2 ao longo de y: estrado de tábuas, colchão de palha, coberta e travesseiro."""
+    faces = []
+    frame = solid(style.PLANK, 0.2, 1.0, seed)
+    faces += box(0.1, 0.1, 0.9, 1.9, 0, 4, frame)
+    faces += box(0.1, 0.05, 0.9, 0.2, 0, 10, frame)  # cabeceira
+    faces += box(0.15, 0.2, 0.85, 1.85, 4, 7, solid(style.THATCH, 0.5, 1.4, seed))
+    faces += box(0.15, 0.8, 0.85, 1.87, 6, 8, solid(style.CLOTH, 0.4, 0.6, seed))
+    faces += box(0.25, 0.25, 0.75, 0.6, 7, 9, solid(FUR_LIGHT, 0.8))
+    return faces
+
+
+FUR_LIGHT = [(150, 136, 120), (196, 184, 162), (230, 222, 200), (248, 244, 230)]
+
+
+def workbench(seed: int):
+    """Bancada de 2 × 1 ao longo de x: tampo grosso, pernas, tora de apoio e ferramentas."""
+    faces = []
+    wood = solid(style.PLANK, 0.3, 1.0, seed)
+    for x0 in (0.12, 1.72):
+        for y0 in (0.18, 0.7):
+            faces += box(x0, y0, x0 + 0.16, y0 + 0.12, 0, 9, wood)
+    faces += box(0.08, 0.12, 1.92, 0.88, 9, 12, solid(style.PLANK, 0.8, 1.4, seed + 1))
+    faces += box(0.2, 0.3, 1.8, 0.7, 2, 4, wood)  # travessa
+    stone = solid(style.STONE, 0.6, 1.0, seed)
+    faces += box(1.3, 0.3, 1.6, 0.55, 12, 15, stone)  # pedra de amolar
+    faces += box(0.35, 0.4, 0.95, 0.48, 12, 13, solid(style.BARK, 0.6))  # cabo
+    faces += box(0.88, 0.32, 1.0, 0.56, 12, 14, solid(IRON, 1.0))  # cabeça do martelo
+    return faces
+
+
+def fence(seed: int):
+    """Cerca de 1 × 1: dois mourões e duas travessas ao longo de x."""
+    faces = []
+    post = solid(style.BARK, 0.4, 1.2, seed)
+    faces += box(0.04, 0.42, 0.18, 0.58, 0, 16, post)
+    faces += box(0.82, 0.42, 0.96, 0.58, 0, 16, post)
+    rail = solid(style.PLANK, 0.5, 1.0, seed)
+    faces += box(0.0, 0.46, 1.0, 0.54, 6, 8, rail)
+    faces += box(0.0, 0.46, 1.0, 0.54, 11, 13, rail)
+    return faces
+
+
 def darken(color: tuple) -> tuple:
     r, g, b, a = color
     return (int(r * 0.38), int(g * 0.34), int(b * 0.42), 255)
@@ -330,6 +419,10 @@ def main() -> None:
     export("wooden_crate", lambda: crate(5), (1, 1), (40, 40))
     export("chest", lambda: chest(7), (1, 1), (40, 40))
     export("low_wall", lambda: low_wall_y(9), (1, 2), (64, 56))
+    export("campfire", lambda: campfire(13), (1, 1), (40, 44))
+    export("bed", lambda: bed(17), (1, 2), (56, 52))
+    export("workbench", lambda: workbench(19), (2, 1), (56, 52))
+    export("fence", lambda: fence(23), (1, 1), (40, 44))
     print("construções geradas em", OUT)
 
 

@@ -76,18 +76,20 @@ func _set_night() -> void:
 	clock.paused = true
 
 
+## Criaturas extras andando pela navegação (custo de atores), fora do save e do combate.
 func _spawn_creatures() -> void:
-	var scene := load("res://src/creatures/companion_creature.tscn") as PackedScene
+	var scene := load("res://src/creatures/wild_creature.tscn") as PackedScene
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
+	var species := GameSession.registry.get_definition(&"species.moss_hare") as SpeciesDefinition
 	for index: int in EXTRA_CREATURES:
-		var creature := scene.instantiate() as CompanionCreature
-		creature.name = "BenchCreature%d" % index
-		creature.saved = false
+		var spawn := RegionSpawn.new()
+		spawn.spawn_id = StringName("bench_%d" % index)
+		spawn.species_id = species.id
+		spawn.cell = Vector2i(rng.randi_range(2, 22), rng.randi_range(12, 23))
+		var creature := scene.instantiate() as WildCreature
+		creature.setup(spawn, species, world.terrain)
 		world.world_root.add_child(creature)
-		creature.terrain = world.terrain
-		creature.position = IsoMath.cell_to_screen(Vector2i(rng.randi_range(2, 12), rng.randi_range(12, 23)))
-		creature.command_to(IsoMath.cell_to_screen(Vector2i(rng.randi_range(2, 23), rng.randi_range(2, 23))))
 
 
 func _set_light_count(count: int) -> void:

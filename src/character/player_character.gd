@@ -15,12 +15,15 @@ var input_enabled: bool = true
 var region_id: StringName = &""
 ## Quando verdadeiro, a mira não é atualizada pela entrada (ferramentas de captura e testes).
 var aim_locked: bool = false
+## Combate (criado pela cena do mundo); sem ele, o jogador só anda.
+var combat: PlayerCombat
 
 
 func _ready() -> void:
 	super._ready()
 	apply_actor_art(ART_NAME)
 	GameSession.register_saveable(SAVE_KEY, self)
+	GameSession.player_cell_source = func() -> Vector2i: return IsoMath.screen_to_cell(position)
 
 
 func _exit_tree() -> void:
@@ -32,6 +35,10 @@ func _physics_process(delta: float) -> void:
 	if input_enabled:
 		input = InputRouter.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	velocity = IsoMath.ground_direction_to_screen(input) * _ground_speed(input, delta) * input.length()
+	if combat != null and combat.is_dodging():
+		velocity = combat.dodge_velocity()
+	elif combat != null and combat.is_attacking():
+		velocity *= 0.35
 	move_and_slide()
 	update_elevation()
 	update_animation(velocity)

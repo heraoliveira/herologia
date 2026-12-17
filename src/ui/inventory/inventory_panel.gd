@@ -25,7 +25,7 @@ const FONT_SIZE := 8
 const SMALL_FONT := 6
 const PAGES: Array[String] = ["inventory.page.items", "inventory.page.character"]
 const TABS: Array[String] = ["inventory.tab.all", "inventory.tab.materials", "inventory.tab.tools", "inventory.tab.equipment"]
-const TAB_KINDS: Array = [[], [ItemDefinition.Kind.MATERIAL, ItemDefinition.Kind.CONSUMABLE], [ItemDefinition.Kind.TOOL], [ItemDefinition.Kind.EQUIPMENT]]
+const TAB_KINDS: Array = [[], [ItemDefinition.Kind.MATERIAL, ItemDefinition.Kind.CONSUMABLE], [ItemDefinition.Kind.TOOL, ItemDefinition.Kind.DEVICE], [ItemDefinition.Kind.EQUIPMENT]]
 ## Valores mostrados na ficha: estatística → (chave de tradução, formato).
 const SHEET_STATS: Array = [
 	[&"life_max", "stat.life_max", "%.0f"], [&"vigor_max", "stat.vigor_max", "%.0f"], [&"energy_max", "stat.energy_max", "%.0f"],
@@ -57,6 +57,9 @@ var container: Inventory = null
 var drop_handler: Callable
 ## Callable(index: int) -> String: usa o item do espaço e devolve a mensagem traduzida (INV-008).
 var use_handler: Callable
+## Callable() -> Dictionary[StringName, int]: itens de missão (INV-006), que ficam fora dos espaços.
+var quest_items_source: Callable
+var _quest_items_label := Label.new()
 var slot_buttons: Array[Button] = []
 var equip_buttons: Array[Button] = []
 var tab_buttons: Array[Button] = []
@@ -279,8 +282,18 @@ func refresh() -> void:
 			_mark_held(container_buttons[index], held_source == Source.CHEST and index == held_index)
 	for tab: int in tab_buttons.size():
 		_mark_active(tab_buttons[tab], tab == filter)
+	_refresh_quest_items()
 	_update_details()
 	_update_hint()
+
+
+func _refresh_quest_items() -> void:
+	var items: Dictionary = quest_items_source.call() if quest_items_source.is_valid() else {}
+	var parts := PackedStringArray()
+	for item_id: StringName in items:
+		parts.append("%s ×%d" % [tr(inventory.get_definition(item_id).name_key), items[item_id]])
+	_quest_items_label.text = tr("inventory.quest_items") % ", ".join(parts)
+	_quest_items_label.visible = not parts.is_empty()
 
 
 func _refresh_character() -> void:
@@ -449,6 +462,9 @@ func _build_items_page() -> void:
 		button.focus_entered.connect(_update_details)
 		gear.add_child(button)
 		equip_buttons.append(button)
+	# Itens de missão: seção própria, fora da grade (INV-006).
+	_quest_items_label.add_theme_font_size_override(&"font_size", SMALL_FONT)
+	_items_page.add_child(_quest_items_label)
 	# Baú: a grade fica montada com o maior baú possível e mostra só os espaços do aberto.
 	_items_page.add_child(_container_section)
 	_container_title.text = tr("chest.title")
