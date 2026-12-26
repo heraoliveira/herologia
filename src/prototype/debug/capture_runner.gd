@@ -76,6 +76,31 @@ func _run() -> void:
 	report.append("inventário aberto, contexto modal: %s" % InputRouter.contexts.is_modal())
 	world.inventory_panel.close()
 
+	# Baú, consumíveis e ficha do personagem (F2).
+	_place_player(Vector2i(3, 9))
+	await _shot_here("16_frutinhas_e_ervas", 0.3)
+	var placed := GameSession.base.place(&"building.chest", Vector2i(13, 12), 0)
+	report.append("baú colocado: %s" % BuildGrid.ERROR_KEYS[placed.error])
+	var chest := placed.instance
+	chest.storage.add(ItemStack.new(&"item.berry", 5))
+	chest.storage.add(ItemStack.new(&"item.mint_leaf", 2))
+	_place_player(Vector2i(12, 11))
+	await _shot_here("17_bau", 0.3)
+	# O monte no chão vem antes do baú na interação (INV-009): o primeiro toque recolhe o monte.
+	for attempt: int in 3:
+		if world.inventory_panel.visible:
+			break
+		world._interact()
+		await _wait(0.2)
+	await _shot_here("18_inventario_com_bau", 0.3)
+	report.append("baú aberto: %s" % world.inventory_panel.visible)
+	world.inventory_panel.close()
+	GameSession.character.grant_points(3)
+	world.inventory_panel.open()
+	world.inventory_panel.page_buttons[InventoryPanel.Page.CHARACTER].pressed.emit()
+	await _shot_here("19_ficha_do_personagem", 0.3)
+	world.inventory_panel.close()
+
 	var file := FileAccess.open(output_dir.path_join("relatorio.txt"), FileAccess.WRITE)
 	file.store_string("\n".join(report) + "\n")
 	file.close()

@@ -20,6 +20,13 @@ enum EquipSlot { NONE, MAIN_HAND, OFF_HAND, HEAD, BODY, LEGS, ACCESSORY }
 ## Equipamento: espaço onde entra e modificadores que dá (INV-004, PRG-010).
 @export var equip_slot: EquipSlot = EquipSlot.NONE
 @export var modifiers: Array[StatModifier] = []
+## Consumível (INV-008): quanto restaura de cada recurso ao ser usado e um efeito temporário
+## opcional (modificadores por `effect_seconds` segundos de jogo, PRG-010).
+@export_range(0.0, 1000.0, 1.0) var restore_life: float = 0.0
+@export_range(0.0, 1000.0, 1.0) var restore_vigor: float = 0.0
+@export_range(0.0, 1000.0, 1.0) var restore_energy: float = 0.0
+@export var effect_modifiers: Array[StatModifier] = []
+@export_range(0.0, 3600.0, 1.0) var effect_seconds: float = 0.0
 
 
 func get_category() -> String:
@@ -54,4 +61,29 @@ func _validate_fields() -> PackedStringArray:
 		var modifier := modifiers[index]
 		if modifier == null or not CharacterStats.is_stat(modifier.stat):
 			problems.append("modifiers[%d]: estatística inexistente" % index)
+	problems.append_array(_validate_consumable())
+	return problems
+
+
+## Quanto o item restaura de cada recurso, na ordem de CharacterStats.Pool.
+func restores() -> Array[float]:
+	return [restore_life, restore_vigor, restore_energy]
+
+
+func _validate_consumable() -> PackedStringArray:
+	var problems := PackedStringArray()
+	var restores_something := restores().any(func(amount: float) -> bool: return amount > 0.0)
+	var has_effect := not effect_modifiers.is_empty()
+	if kind != Kind.CONSUMABLE:
+		if restores_something or has_effect or effect_seconds > 0.0:
+			problems.append("só consumíveis restauram recursos ou dão efeito (INV-008)")
+		return problems
+	if not restores_something and not has_effect:
+		problems.append("consumível sem efeito: precisa restaurar algo ou dar um efeito (INV-008)")
+	if has_effect != (effect_seconds > 0.0):
+		problems.append("effect_modifiers e effect_seconds andam juntos (INV-008)")
+	for index: int in effect_modifiers.size():
+		var modifier := effect_modifiers[index]
+		if modifier == null or not CharacterStats.is_stat(modifier.stat):
+			problems.append("effect_modifiers[%d]: estatística inexistente" % index)
 	return problems

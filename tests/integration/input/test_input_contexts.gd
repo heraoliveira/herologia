@@ -93,3 +93,32 @@ func test_every_routed_action_exists_in_the_input_map() -> void:
 	for context: InputActions.Context in [InputActions.Context.WORLD, InputActions.Context.BUILD, InputActions.Context.MODAL]:
 		for action: StringName in InputActions.actions_for(context):
 			assert_true(InputMap.has_action(action), String(action))
+
+
+# REGRA: ACE-008
+# Correr com Shift segurado não impede as outras ações do teclado.
+func test_held_modifier_does_not_block_actions() -> void:
+	var event := _key(KEY_E)
+	event.shift_pressed = true
+	router.route(event)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.shift_pressed = true
+	router.route(click)
+	assert_eq(received, [&"interact", &"attack_primary"] as Array[StringName])
+
+
+# REGRA: ACE-008
+# Um ouvinte que abre uma interface modal durante a entrega não faz a mesma ação valer como
+# ação da interface para os ouvintes seguintes.
+func test_action_keeps_the_context_it_was_pressed_in() -> void:
+	var panel := RefCounted.new()
+	var seen_contexts: Array[int] = []
+	router.action_pressed.connect(func(_action: StringName) -> void:
+		contexts.push(InputActions.Context.MODAL, panel))
+	router.action_pressed.connect(func(_action: StringName) -> void:
+		seen_contexts.append(router.event_context))
+	router.route(_key(KEY_I))
+	assert_eq(contexts.current(), InputActions.Context.MODAL)
+	assert_eq(seen_contexts, [InputActions.Context.WORLD] as Array[int])

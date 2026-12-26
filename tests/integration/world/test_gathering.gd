@@ -177,11 +177,44 @@ func test_resource_returns_after_its_time_even_through_a_time_skip() -> void:
 func test_interaction_prefers_piles_and_respects_reach() -> void:
 	var placement := region_def.get_resource_placement(&"branches_a")
 	var near := placement.cell + Vector2i(1, 0)
-	var target := Interaction.find_target(region_def, region, items, near, 1)
+	var target := Interaction.find_target(region_def, region, items, null, null, near, 1)
 	assert_eq(target.placement_id, &"branches_a")
 	var pile := items.drop(region_def.id, near, [ItemStack.new(&"item.fiber", 1)] as Array[ItemStack], _next_id)
-	assert_eq(Interaction.find_target(region_def, region, items, near, 1).pile_id, pile)
-	assert_true(Interaction.find_target(region_def, region, items, placement.cell + Vector2i(5, 5), 1).is_empty())
+	assert_eq(Interaction.find_target(region_def, region, items, null, null, near, 1).pile_id, pile)
+	assert_true(Interaction.find_target(region_def, region, items, null, null, placement.cell + Vector2i(5, 5), 1).is_empty())
+
+
+# REGRA: INV-009
+# Ordem da interação: monte no chão, depois baú, depois recurso; baú mais próximo, empate pelo ID.
+func test_interaction_order_pile_then_chest_then_resource() -> void:
+	var placement := region_def.get_resource_placement(&"branches_a")
+	var base := BaseState.new(registry)
+	for y: int in region_def.size.y:
+		for x: int in region_def.size.x:
+			base.grid.set_terrain_cell(Vector2i(x, y), Vector2i(x, y) != placement.cell, 0)
+	var chest := base.place(&"building.chest", placement.cell + Vector2i(2, 0), 0).instance
+	base.place(&"building.wooden_crate", placement.cell + Vector2i(0, 1), 0)
+	var near := placement.cell + Vector2i(1, 0)
+	assert_eq(Interaction.find_target(region_def, region, items, base, null, near, 1).storage_id, chest.id)
+	var pile := items.drop(region_def.id, near, [ItemStack.new(&"item.fiber", 1)] as Array[ItemStack], _next_id)
+	assert_eq(Interaction.find_target(region_def, region, items, base, null, near, 1).pile_id, pile)
+	assert_eq(Interaction.find_target(region_def, region, items, base, null, placement.cell + Vector2i(-1, 0), 1).placement_id, &"branches_a", "o baú fica fora do alcance")
+
+
+# REGRA: COL-007
+# O alcance respeita o nível lógico (VIS-003): do alto não se alcança o que está embaixo, exceto
+# passando por uma rampa.
+func test_reach_respects_elevation_except_on_ramps() -> void:
+	var terrain := TerrainMap.new(Vector2i(6, 3))
+	for x: int in range(3, 6):
+		for y: int in 3:
+			terrain.set_level(Vector2i(x, y), 1)
+	terrain.add_ramp([Vector2i(2, 1)] as Array[Vector2i], TerrainMap.Ramp.new(0, 1, Vector2i(1, 0), 2.0, 1.0))
+	assert_true(Interaction.can_reach(terrain, Vector2i(1, 0), Vector2i(2, 0), 1), "mesmo nível")
+	assert_false(Interaction.can_reach(terrain, Vector2i(2, 0), Vector2i(3, 0), 1), "do chão para o platô")
+	assert_false(Interaction.can_reach(terrain, Vector2i(3, 2), Vector2i(2, 2), 1), "do platô para baixo")
+	assert_true(Interaction.can_reach(terrain, Vector2i(2, 1), Vector2i(3, 1), 1), "na rampa")
+	assert_false(Interaction.can_reach(terrain, Vector2i(0, 0), Vector2i(2, 0), 1), "fora do alcance")
 
 
 # REGRA: INV-007
@@ -219,5 +252,7 @@ func test_invalid_world_and_region_saves_are_rejected_without_change() -> void:
 	]:
 		assert_eq(items.load_save_data(broken), ERR_INVALID_DATA, str(broken))
 	assert_eq(items.to_save_data(), good)
-	assert_eq(region.load_save_data({"region_id": "region.prototype", "progress": {"nao_existe": 1}, "depleted": {}}), ERR_INVALID_DATA)
+	assert_eq(region.load_save_data({"region_id": "region.prototype", "progress": {"branches_a": 0}, "depleted": {}}), ERR_INVALID_DATA)
+	# REGRA: PER-006
+	assert_eq(region.load_save_data({"region_id": "region.prototype", "progress": {"nao_existe": 1}, "depleted": {}}), OK, "recurso que saiu da região é ignorado")
 	assert_eq(region.load_save_data({"region_id": "region.outra", "progress": {}, "depleted": {}}), ERR_INVALID_DATA)

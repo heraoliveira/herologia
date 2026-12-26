@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/world/gathering/resource_definition.gd" id="1"]
+[ext_resource type="Script" path="res://src/inventory/item_amount.gd" id="2"]
+
+[sub_resource type="Resource" id="drop_0"]
+script = ExtResource("2")
+item_id = &"item.mint_leaf"
+count = 2
+
+[resource]
+script = ExtResource("1")
+id = &"resource.herb_patch"
+name_key = "resource.herb_patch.name"
+art_name = "herb_patch"
+drops = Array[ExtResource("2")]([SubResource("drop_0")])
+required_tool_type = &""
+required_tool_tier = 0
+tool_wear = 0
+actions_required = 1
+action_seconds = 0.5
+heavy = false
+regen_hours = 24.0

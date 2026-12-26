@@ -1,0 +1,54 @@
+# Integração contínua (ADR 0019): roda a suíte GUT em modo headless e confere a documentação
+# a cada push e pull request. Usa o mesmo Godot da máquina de desenvolvimento.
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Conferir a documentação
+        run: python tools/check_docs.py
+
+      - name: Godot em cache
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Baixar o Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -sSfL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+
+      - name: Rodar a suíte GUT
+        run: GODOT=~/godot/godot ./tools/run_tests.sh 2>&1 | tee /tmp/gut.log
+
+      - name: Conferir o resultado
+        run: |
+          grep -q "Passing Tests" /tmp/gut.log
+          if grep -qE "^Failing Tests|\[Failed\]|SCRIPT ERROR|Parse Error" /tmp/gut.log; then
+            echo "A suíte tem falhas ou erros de script." >&2
+            exit 1
+          fi

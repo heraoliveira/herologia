@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://21d7unos0sit"
-path="res://.godot/imported/creature.png-44d139424b1113fdfab2bd467eb97723.ctex"
+uid="uid://gg7ubiabf72a"
+path="res://.godot/imported/companion.png-0d26e4e81b035245256fcd926d357826.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/prototype/creature.png"
-dest_files=["res://.godot/imported/creature.png-44d139424b1113fdfab2bd467eb97723.ctex"]
+source_file="res://assets/generated/characters/companion.png"
+dest_files=["res://.godot/imported/companion.png-0d26e4e81b035245256fcd926d357826.ctex"]
 
 [params]
 

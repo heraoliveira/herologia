@@ -6,6 +6,7 @@ extends ElevationBody
 enum Mode { FOLLOW, MOVE_TO, HOLD }
 
 const SAVE_KEY := "companion"
+const ART_NAME := "companion"
 ## A partir desta distância do jogador (px) ela volta a segui-lo.
 const FOLLOW_DISTANCE := 44.0
 const FOLLOW_REPATH_INTERVAL := 0.5
@@ -28,8 +29,7 @@ var _hold_leash: float = LEASH_DISTANCE
 
 func _ready() -> void:
 	super._ready()
-	sprite.sprite_frames = SpriteSheetFrames.build(load("res://assets/prototype/creature.png") as Texture2D, Vector2i(16, 14), 4, 10.0)
-	sprite.play(&"idle_2")
+	apply_actor_art(ART_NAME)
 	if saved:
 		GameSession.register_saveable(SAVE_KEY, self)
 

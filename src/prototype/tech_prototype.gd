@@ -30,11 +30,9 @@ var _navigation_dirty: bool = false
 func _ready() -> void:
 	GameSession.start_new_game()
 	region = GameSession.get_region_definition()
-	terrain = RegionBuilder.build_terrain(region)
-	RegionBuilder.apply_resources(terrain, region)
+	terrain = GameSession.terrain
 	_setup_tiles()
 	_setup_cliffs()
-	terrain.apply_to_grid(GameSession.base.grid)
 	GameSession.base.building_added.connect(_on_building_added)
 	GameSession.base.building_removed.connect(_on_building_removed)
 	GameSession.base.buildings_reset.connect(_on_buildings_reset)
@@ -43,8 +41,7 @@ func _ready() -> void:
 	GameSession.world_items.pile_removed.connect(_on_pile_removed)
 	_spawn_props()
 	_spawn_resources()
-	for building: RegionBuilding in region.buildings:
-		GameSession.base.place(building.building_id, building.origin, building.rotation)
+	_on_buildings_reset()
 	player.terrain = terrain
 	player.region_id = region.id
 	player.position = IsoMath.cell_to_screen(region.player_start)
@@ -53,7 +50,8 @@ func _ready() -> void:
 	companion.position = IsoMath.cell_to_screen(region.companion_start)
 	build_controller.world = self
 	hud.world = self
-	inventory_panel = InventoryPanel.create(GameSession.inventory, GameSession.equipment, _drop_from_inventory)
+	inventory_panel = InventoryPanel.create(GameSession.inventory, GameSession.equipment, GameSession.character, _drop_from_inventory, _use_from_inventory)
+	inventory_panel.message.connect(hud.show_message)
 	hud.add_child(inventory_panel)
 	InputRouter.action_pressed.connect(_on_action)
 	_rebuild_navigation()
@@ -62,7 +60,7 @@ func _ready() -> void:
 
 ## Célula sob um ponto da tela, considerando a elevação: testa do nível mais alto para o mais baixo.
 func pick_cell(screen_point: Vector2) -> Vector2i:
-	for level: int in range(1, -1, -1):
+	for level: int in range(terrain.get_max_level(), -1, -1):
 		var cell := IsoMath.screen_to_cell(screen_point - IsoMath.elevation_offset(level))
 		if terrain.has_cell(cell) and terrain.get_level(cell) == level and not terrain.is_ramp(cell):
 			return cell
@@ -91,12 +89,20 @@ func _on_action(action: StringName) -> void:
 			GameSession.load_game()
 		&"debug_time_skip":
 			hud.open_time_skip()
+		&"debug_grant_points":
+			# Ferramenta de desenvolvimento: os pontos de verdade vêm dos níveis (PRG-011, F8).
+			GameSession.character.grant_points(GameSession.character.settings.points_per_level)
+			hud.show_message(tr("debug.points_granted") % GameSession.character.unspent_points)
 
 
-## Coleta ou recolhe o que estiver ao alcance: monte no chão primeiro, depois recurso (COL-007).
+## O que estiver ao alcance, nesta ordem: monte no chão, baú, recurso (COL-007, INV-009).
 func _interact() -> void:
-	var target := Interaction.find_target(region, GameSession.region, GameSession.world_items, IsoMath.screen_to_cell(player.position), GameSession.character.settings.interaction_reach_cells)
-	if target.pile_id != "":
+	var cell := IsoMath.screen_to_cell(player.position)
+	var reach := GameSession.character.settings.interaction_reach_cells
+	var target := Interaction.find_target(region, GameSession.region, GameSession.world_items, GameSession.base, terrain, cell, reach)
+	if target.storage_id != "":
+		inventory_panel.open(GameSession.base.get_building(target.storage_id).storage)
+	elif target.pile_id != "":
 		var moved := GameSession.world_items.pick_up(target.pile_id, GameSession.inventory)
 		hud.show_message(tr("pickup.done") % moved if moved > 0 else tr("pickup.error.full"))
 	elif target.placement_id != &"":
@@ -107,6 +113,15 @@ func _interact() -> void:
 ## Larga no chão, na célula do jogador, a pilha de um espaço do inventário (INV-007, COL-005).
 func _drop_from_inventory(index: int) -> bool:
 	return ItemTransfer.drop_from_inventory(GameSession.inventory, index, GameSession.world_items, region.id, IsoMath.screen_to_cell(player.position))
+
+
+## Usa o consumível de um espaço do inventário (INV-008) e devolve a mensagem para o jogador.
+func _use_from_inventory(index: int) -> String:
+	var stack := GameSession.inventory.get_slot(index)
+	var item_name := tr(GameSession.inventory.get_definition(stack.item_id).name_key) if stack != null else ""
+	var status := ItemUse.use(GameSession.inventory, index, GameSession.character)
+	var key: String = ItemUse.MESSAGE_KEYS[status]
+	return tr(key) % item_name if status == ItemUse.Status.USED else tr(key)
 
 
 func _process(_delta: float) -> void:

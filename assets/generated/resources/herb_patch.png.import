@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://uhc844y4vbvp"
-path="res://.godot/imported/character.png-8856794d5ee923418966fedc929c8e11.ctex"
+uid="uid://bka60fnddkpic"
+path="res://.godot/imported/herb_patch.png-4d77b7f8557f9d3decdc8f59e3a3c859.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/prototype/character.png"
-dest_files=["res://.godot/imported/character.png-8856794d5ee923418966fedc929c8e11.ctex"]
+source_file="res://assets/generated/resources/herb_patch.png"
+dest_files=["res://.godot/imported/herb_patch.png-4d77b7f8557f9d3decdc8f59e3a3c859.ctex"]
 
 [params]
 

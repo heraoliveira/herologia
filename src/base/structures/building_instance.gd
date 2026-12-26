@@ -6,6 +6,8 @@ var id: String
 var definition_id: StringName
 var origin: Vector2i
 var rotation: int
+## Armazenamento próprio (baú, INV-009), ou `null` se a estrutura não guarda itens.
+var storage: Inventory = null
 
 
 func _init(instance_id: String, building_id: StringName, origin_cell: Vector2i, orientation: int) -> void:
@@ -16,12 +18,15 @@ func _init(instance_id: String, building_id: StringName, origin_cell: Vector2i, 
 
 
 func to_save_data() -> Dictionary:
-	return {
+	var data := {
 		"id": id,
 		"definition_id": String(definition_id),
 		"origin": SaveCodec.vector2i_to_data(origin),
 		"rotation": rotation,
 	}
+	if storage != null:
+		data["storage"] = storage.to_save_data()
+	return data
 
 
 static func is_valid_save_data(data: Variant) -> bool:

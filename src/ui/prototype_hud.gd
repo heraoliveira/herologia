@@ -43,7 +43,7 @@ func show_gather_result(result: GatheringService.Result) -> void:
 				show_message(tr("gather.dropped") % result.dropped_count)
 			else:
 				show_message(tr("gather.completed") % result.added_to_inventory)
-		GatheringService.Status.NEEDS_TOOL, GatheringService.Status.UNAVAILABLE:
+		GatheringService.Status.NEEDS_TOOL, GatheringService.Status.UNAVAILABLE, GatheringService.Status.DELIVERY_FAILED:
 			show_message(tr(GatheringService.MESSAGE_KEYS[result.status]))
 
 

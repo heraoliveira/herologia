@@ -32,4 +32,19 @@ func validate_references(registry: DefinitionRegistry) -> PackedStringArray:
 		problem = check_reference(registry, starting_items[index].item_id, "item", "starting_items[%d].item_id" % index)
 		if not problem.is_empty():
 			problems.append(problem)
+	if problems.is_empty() and not _starting_items_fit(registry):
+		problems.append("os itens iniciais não cabem no inventário inicial (INV-003)")
 	return problems
+
+
+## Os itens iniciais cabem no inventário de uma partida nova: nada se perde em silêncio.
+func _starting_items_fit(registry: DefinitionRegistry) -> bool:
+	var settings := registry.get_definition(NewGameState.INVENTORY_SETTINGS_ID) as InventorySettings
+	if settings == null:
+		return false
+	var trial := Inventory.new(registry, settings)
+	for grant: ItemAmount in starting_items:
+		for stack: ItemStack in ItemStack.create(registry.get_definition(grant.item_id) as ItemDefinition, grant.count, func() -> String: return "0".repeat(32)):
+			if trial.add(stack) != null:
+				return false
+	return true

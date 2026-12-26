@@ -5,8 +5,6 @@ extends RefCounted
 ## e o desempilha ao fechar: o contexto anterior volta sozinho, mesmo que outro tenha sido
 ## aberto e fechado no meio.
 
-signal context_changed(context: InputActions.Context)
-
 var _stack: Array[Dictionary] = []
 
 
@@ -17,7 +15,6 @@ func current() -> InputActions.Context:
 func push(context: InputActions.Context, owner: Object) -> void:
 	pop(owner)
 	_stack.append({"context": context, "owner": owner})
-	context_changed.emit(current())
 
 
 ## Tira o contexto de um dono. Devolve se havia algum.
@@ -25,7 +22,6 @@ func pop(owner: Object) -> bool:
 	for index: int in range(_stack.size() - 1, -1, -1):
 		if _stack[index]["owner"] == owner:
 			_stack.remove_at(index)
-			context_changed.emit(current())
 			return true
 	return false
 
@@ -40,13 +36,16 @@ func is_modal() -> bool:
 
 
 func allows(action: StringName) -> bool:
-	return action in InputActions.actions_for(current())
+	return InputActions.allows(current(), action)
 
 
-## Ações do contexto ativo que este evento aciona agora.
+## Ações do contexto ativo que este evento aciona agora. Modificadores segurados (correr com
+## Shift) não impedem as outras teclas: a comparação não é exata.
 func pressed_actions(event: InputEvent) -> Array[StringName]:
 	var result: Array[StringName] = []
+	if event is InputEventMouseMotion or event.is_echo():
+		return result
 	for action: StringName in InputActions.actions_for(current()):
-		if InputMap.has_action(action) and event.is_action_pressed(action, false, true):
+		if InputMap.has_action(action) and event.is_action_pressed(action, false, false):
 			result.append(action)
 	return result

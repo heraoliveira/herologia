@@ -38,11 +38,27 @@ func _input(event: InputEvent) -> void:
 func rebind(action: StringName, events: Array[InputEvent]) -> Error:
 	if not InputMap.has_action(action) or events.is_empty():
 		return ERR_INVALID_PARAMETER
+	if _conflicts(action, events):
+		return ERR_ALREADY_IN_USE
 	InputMap.action_erase_events(action)
 	for event: InputEvent in events:
 		InputMap.action_add_event(action, event)
 	preferences.store_binding(action)
 	return preferences.save_to_disk()
+
+
+## Um botão não pode ter dois papéis no mesmo contexto (ACE-008).
+func _conflicts(action: StringName, events: Array[InputEvent]) -> bool:
+	for context: int in InputActions.Context.values():
+		if not InputActions.allows(context, action):
+			continue
+		for other: StringName in InputActions.actions_for(context):
+			if other == action or not InputMap.has_action(other):
+				continue
+			for event: InputEvent in events:
+				if InputMap.action_has_event(other, event):
+					return true
+	return false
 
 
 ## Volta todos os atalhos ao padrão e salva.

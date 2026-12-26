@@ -14,10 +14,6 @@ func before_each() -> void:
 	registry.load_directory(DataRegistryPaths.DATA_ROOT)
 	session = add_child_autofree(SessionScript.new())
 	session.start_new_game(registry)
-	var region: RegionDefinition = session.get_region_definition()
-	var terrain := RegionBuilder.build_terrain(region)
-	RegionBuilder.apply_resources(terrain, region)
-	terrain.apply_to_grid(session.base.grid)
 
 
 func _fixture(version: int) -> String:
@@ -93,7 +89,7 @@ func test_format_2_save_loads_with_everything() -> void:
 func test_invalid_format_2_save_changes_nothing() -> void:
 	var before := JSON.stringify(session.collect_save_data())
 	var document: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_fixture(2)))
-	document["modules"]["inventory"]["slots"][1]["count"] = 500
+	document["modules"]["inventory"]["slots"][1]["count"] = 0
 	assert_eq(session.apply_save_data(document["modules"]), ERR_INVALID_DATA)
 	assert_eq(JSON.stringify(session.collect_save_data()), before)
 

@@ -17,7 +17,6 @@ shape = SubResource("CircleShape2D_feet")
 [node name="Visual" type="Node2D" parent="."]
 
 [node name="Sprite" type="AnimatedSprite2D" parent="Visual"]
-offset = Vector2(0, -13)
 
 [node name="Camera" type="Camera2D" parent="Visual"]
 position_smoothing_enabled = true

@@ -124,3 +124,13 @@ func test_invalid_slot_names_are_refused() -> void:
 
 func test_missing_save_reports_not_found() -> void:
 	assert_eq(store.read("nada").error, ERR_FILE_NOT_FOUND)
+
+
+# REGRA: PER-001
+# Números de ponto flutuante são gravados com todos os dígitos (antes, 6 casas decimais). O
+# leitor de JSON do Godot ainda arredonda o último bit, então a tolerância é bem pequena.
+func test_floats_round_trip_with_full_precision() -> void:
+	var value := 123456789.123456789
+	assert_eq(store.write("precisao", {"clock": {"elapsed_seconds": value}}, "0.0.0"), OK)
+	var result := store.read_file(store.candidate_paths("precisao")[0])
+	assert_almost_eq(float(result.modules["clock"]["elapsed_seconds"]), value, 0.0000001)

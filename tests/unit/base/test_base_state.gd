@@ -92,3 +92,18 @@ func test_invalid_save_is_rejected_without_change() -> void:
 	assert_eq(base.load_save_data({"buildings": [{"id": InstanceId.generate(), "definition_id": "building.nothing", "origin": [0, 0], "rotation": 0}]}), ERR_INVALID_DATA)
 	assert_eq(base.get_buildings().size(), 1)
 	assert_eq(base.grid.get_occupant(Vector2i(1, 1)), kept.id)
+
+
+# REGRA: CON-002
+# A área com alguém em cima ou com itens no chão é recusada pelo domínio, com o motivo.
+func test_obstruction_refuses_with_its_reason() -> void:
+	base.obstruction = func(cell: Vector2i) -> BuildGrid.PlacementError:
+		if cell == Vector2i(3, 3):
+			return BuildGrid.PlacementError.ACTOR_IN_THE_WAY
+		if cell == Vector2i(6, 6):
+			return BuildGrid.PlacementError.ITEMS_ON_GROUND
+		return BuildGrid.PlacementError.NONE
+	assert_eq(base.check_placement(&"building.test_hut", Vector2i(2, 2), 0), BuildGrid.PlacementError.ACTOR_IN_THE_WAY)
+	assert_eq(base.place(&"building.test_hut", Vector2i(5, 5), 0).error, BuildGrid.PlacementError.ITEMS_ON_GROUND)
+	assert_eq(base.get_buildings().size(), 0)
+	assert_eq(base.place(&"building.test_hut", Vector2i(0, 5), 0).error, BuildGrid.PlacementError.NONE)

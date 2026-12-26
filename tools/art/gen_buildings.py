@@ -187,9 +187,55 @@ def crate(seed: int):
     a = (1 - size) / 2
     b = a + size
     faces = []
+    # As quatro laterais: depois de girada (r1 a r3), qualquer uma pode ficar de frente.
     faces += iso.quad((a, b, h), (b, b, h), (b, b, 0), (a, b, 0), wood)
     faces += iso.quad((b, b, h), (b, a, h), (b, a, 0), (b, b, 0), wood)
+    faces += iso.quad((a, a, h), (a, b, h), (a, b, 0), (a, a, 0), wood)
+    faces += iso.quad((b, a, h), (a, a, h), (a, a, 0), (b, a, 0), wood)
     faces += iso.quad((a, a, h), (b, a, h), (b, b, h), (a, b, h), wood, "top")
+    return faces
+
+
+IRON = [(30, 30, 38), (52, 54, 64), (84, 88, 100), (128, 134, 146)]
+BRASS = [(96, 62, 26), (150, 104, 38), (206, 160, 60), (246, 214, 120)]
+
+
+def chest(seed: int):
+    """Baú: caixa de tábuas com tampa mais larga, cintas de ferro e fechadura na frente (+y)."""
+    width, depth = 0.78, 0.56
+    body_h, lid_h = 9, 5
+
+    def wood(band_axis_len: float, front: bool):
+        def material(u, v, face):
+            tone = shade_for(face) + 0.4
+            x = u * band_axis_len
+            y = v * (body_h + lid_h)
+            if face.tag == "top":
+                tone += 0.7
+                if abs(u - 0.22) < 0.06 or abs(u - 0.78) < 0.06:
+                    return ramp(IRON, tone - 0.4)
+                return ramp(style.PLANK, tone - (1.0 if (v * 9) % 3 < 0.5 else 0.0))
+            if abs(u - 0.22) < 0.06 or abs(u - 0.78) < 0.06:
+                return ramp(IRON, tone - 0.3)  # cintas de ferro
+            if front and abs(u - 0.5) < 0.09 and 0.18 < v < 0.5:
+                return ramp(BRASS, tone + 0.4)  # fechadura
+            if abs(y - lid_h) < 0.9:
+                return ramp(style.PLANK, tone - 1.4)  # fresta da tampa
+            if (y % 3.5) < 0.6:
+                tone -= 0.9
+            return ramp(style.PLANK, tone - 0.2 + (hash01(int(y // 3.5), seed) - 0.5) * 0.8)
+        return material
+
+    a, b = (1 - width) / 2, (1 + width) / 2
+    c, d = (1 - depth) / 2, (1 + depth) / 2
+    h = body_h + lid_h
+    faces = []
+    # As quatro laterais (a fechadura só na frente, +y): girado, outra face pode ficar à vista.
+    faces += iso.quad((a, d, h), (b, d, h), (b, d, 0), (a, d, 0), wood(width * 14, True))
+    faces += iso.quad((b, d, h), (b, c, h), (b, c, 0), (b, d, 0), wood(depth * 14, False))
+    faces += iso.quad((a, c, h), (a, d, h), (a, d, 0), (a, c, 0), wood(depth * 14, False))
+    faces += iso.quad((b, c, h), (a, c, h), (a, c, 0), (b, c, 0), wood(width * 14, False))
+    faces += iso.quad((a, c, h), (b, c, h), (b, d, h), (a, d, h), wood(width * 14, False), "top")
     return faces
 
 
@@ -216,6 +262,9 @@ def low_wall(length: int, seed: int):
     faces = []
     faces += iso.quad((0, a + t, h), (length, a + t, h), (length, a + t, 0), (0, a + t, 0), stones)
     faces += iso.quad((length, a + t, h), (length, a, h), (length, a, 0), (length, a + t, 0), stones)
+    # Laterais de trás, que ficam à vista nas outras rotações.
+    faces += iso.quad((0, a, h), (0, a + t, h), (0, a + t, 0), (0, a, 0), stones)
+    faces += iso.quad((length, a, h), (0, a, h), (0, a, 0), (length, a, 0), stones)
     faces += iso.quad((0, a, h), (length, a, h), (length, a + t, h), (0, a + t, h), stones, "top")
     return faces
 
@@ -279,6 +328,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     export("small_hut", lambda: hut(2, 3, 26, 26, False, 11), (2, 3), (128, 128))
     export("wooden_crate", lambda: crate(5), (1, 1), (40, 40))
+    export("chest", lambda: chest(7), (1, 1), (40, 40))
     export("low_wall", lambda: low_wall_y(9), (1, 2), (64, 56))
     print("construções geradas em", OUT)
 

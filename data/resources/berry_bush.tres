@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/world/gathering/resource_definition.gd" id="1"]
+[ext_resource type="Script" path="res://src/inventory/item_amount.gd" id="2"]
+
+[sub_resource type="Resource" id="drop_0"]
+script = ExtResource("2")
+item_id = &"item.berry"
+count = 3
+
+[resource]
+script = ExtResource("1")
+id = &"resource.berry_bush"
+name_key = "resource.berry_bush.name"
+art_name = "berry_bush"
+drops = Array[ExtResource("2")]([SubResource("drop_0")])
+required_tool_type = &""
+required_tool_tier = 0
+tool_wear = 0
+actions_required = 2
+action_seconds = 0.5
+heavy = false
+regen_hours = 18.0

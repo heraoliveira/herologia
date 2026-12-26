@@ -88,3 +88,13 @@ func test_settings_file_with_objects_or_wrong_shape_is_refused() -> void:
 		assert_ne(settings.load_from_disk(), OK, text)
 		assert_eq(settings.get_value("input", "move_left", "padrão"), "padrão", text)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+# REGRA: ACE-008
+# Remapear para um botão que já tem outro papel no mesmo contexto é recusado, sem mudar nada.
+func test_rebind_refuses_a_button_already_used_in_the_same_context() -> void:
+	InputActions.register_defaults()
+	var interact_key := InputActions._key(KEY_E)
+	assert_eq(Settings.rebind(&"inventory_toggle", [interact_key] as Array[InputEvent]), ERR_ALREADY_IN_USE)
+	assert_false(InputMap.action_has_event(&"inventory_toggle", interact_key))
+	InputActions.register_defaults()
