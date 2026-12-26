@@ -19,6 +19,9 @@ var state: State = State.COMPLETE
 var delivered: Dictionary[StringName, int] = {}
 ## Instante (relógio do mundo) em que a obra termina, quando em construção.
 var complete_at: float = 0.0
+## Pronta depois de receber os materiais (CON-006). Estruturas iniciais e de saves anteriores
+## entram prontas sem custo (CON-010) e não devolvem nada ao serem demolidas.
+var paid: bool = false
 
 
 
@@ -38,6 +41,8 @@ func to_save_data() -> Dictionary:
 	}
 	if storage != null:
 		data["storage"] = storage.to_save_data()
+	if paid:
+		data["paid"] = true
 	if state != State.COMPLETE:
 		data["state"] = STATE_KEYS[state]
 		var materials := {}
@@ -63,6 +68,8 @@ static func is_valid_save_data(data: Variant) -> bool:
 		and SaveCodec.is_integer(entry.get("rotation"))
 	):
 		return false
+	if entry.has("paid") and not entry["paid"] is bool:
+		return false
 	# Sem "state", a estrutura está pronta: saves anteriores à F3 e estruturas iniciais (CON-010).
 	if not entry.has("state"):
 		return true
@@ -82,6 +89,7 @@ static func from_save_data(data: Dictionary) -> BuildingInstance:
 		data["id"], StringName(data["definition_id"]),
 		SaveCodec.data_to_vector2i(data["origin"]), int(data["rotation"])
 	)
+	instance.paid = data.get("paid", false)
 	if data.has("state"):
 		instance.state = STATE_KEYS.find(str(data["state"])) as State
 		for key: Variant in data["delivered"]:

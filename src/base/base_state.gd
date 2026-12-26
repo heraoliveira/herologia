@@ -143,6 +143,7 @@ func _start_building(instance: BuildingInstance, definition: BuildingDefinition)
 
 
 func _complete(instance: BuildingInstance, definition: BuildingDefinition) -> void:
+	instance.paid = not definition.cost.is_empty()
 	instance.state = BuildingInstance.State.COMPLETE
 	instance.delivered.clear()
 	instance.complete_at = 0.0
@@ -158,6 +159,8 @@ func refund_for(instance_id: String) -> Array[ItemStack]:
 	if instance == null:
 		return stacks
 	var amounts: Dictionary[StringName, int] = {}
+	if instance.is_complete() and not instance.paid:
+		return stacks
 	if instance.is_complete():
 		var settings := _registry.get_definition(CONSTRUCTION_SETTINGS_ID) as ConstructionSettings
 		var share := settings.demolish_refund if settings != null else 0.0

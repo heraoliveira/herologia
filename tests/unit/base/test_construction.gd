@@ -123,3 +123,18 @@ func test_cost_must_use_stateless_items() -> void:
 	assert_true(registry.register(definition, "teste"))
 	registry.resolve_references()
 	assert_false(registry.has_definition(&"building.test_bad_cost"))
+
+
+# REGRA: CON-010
+# REGRA: CON-006
+# Estrutura que entrou pronta sem custo (inicial ou de save antigo) não devolve materiais.
+func test_free_existing_structures_refund_nothing() -> void:
+	var built := ConstructionHelper.build(base, registry, &"building.campfire", Vector2i(5, 5))
+	var data: Dictionary = JSON.parse_string(JSON.stringify(base.to_save_data()))
+	for entry: Dictionary in data["buildings"]:
+		entry.erase("paid")
+	var other := BaseState.new(registry)
+	other.grid = base.grid.duplicate_terrain()
+	assert_eq(other.load_save_data(data), OK)
+	assert_eq(other.refund_for(built.id).size(), 0)
+	assert_gt(base.refund_for(built.id).size(), 0, "a paga devolve metade")

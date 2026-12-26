@@ -424,7 +424,7 @@ As referências "§" apontam para seções do documento de design. Os códigos P
 
 ### CON-010 · Estruturas existentes
 **Estado:** Proposto (P-42, F3)
-- **Regra:** as estruturas iniciais da região e as de saves anteriores à F3 entram prontas, sem custo retroativo. O estado da obra só aparece no save das que não estão prontas.
+- **Regra:** as estruturas iniciais da região e as de saves anteriores à F3 entram prontas, sem custo retroativo. O estado da obra só aparece no save das que não estão prontas. Como não foram pagas, demoli-las não devolve materiais; só as que ficaram prontas recebendo materiais devolvem a parte de demolição (CON-006).
 
 ---
 
