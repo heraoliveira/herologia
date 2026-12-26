@@ -2,7 +2,7 @@
 
 - **Estado:** Aceito em 01/12/2026: a direção aprovou o relógio único, os ticks (P-17) e os requisitos R1 a R12 da base à distância (P-27). A implementação da simulação por segmentos entra na F7; até lá, todo sistema que evolui com o tempo é escrito como "avançar um intervalo".
 - **Data:** 30/11/2026
-- **Relacionado:** TMP-001 a TMP-004, PRD-002, TRB-004, §3.4 e §7
+- **Relacionado:** TMP-001 a TMP-005, PRD-002, TRB-004, §3.4 e §7, ADR 0016 (entrega integral do tempo)
 
 ## Contexto
 Produção, regeneração, necessidades e ciclo de dia e noite dependem do tempo. A especificação aponta como riscos altos as muitas criaturas simultâneas e as bases grandes, e pede processamento escalonado. Como o mundo é dividido em regiões, a base pode estar longe do jogador.

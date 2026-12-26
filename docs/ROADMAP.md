@@ -43,7 +43,8 @@ As decisões ainda pendentes que bloqueiam fases aparecem em "Bloqueios" em cada
 - **Resultado:** núcleo, entrada com gamepad, grade de construção com rotação e recusa, terreno com dois níveis e rampa, penhascos, ordenação e oclusão, luz e sombra, dia e noite, criatura navegando pela rampa, save e load, ferramenta de captura e medição. 84 testes automatizados passando. Renderizador decidido (ADR 0011) e solução 2.5D validada (ADR 0012).
 - **Teste manual da direção (01/12/2026):** movimento, mira, criatura, construção e save aprovados. Correções feitas em seguida: carregar no F4 (no editor, o F9 também pausava o jogo); arte das quatro rotações; modo remover no modo de construção (X ou Y); painel de passar o tempo de 1 a 48 horas (T); a criatura mandada para longe espera lá em vez de voltar na hora.
 - **Arte (Definido pela direção em 02/12/2026):** a direção de arte está definida (`docs/ARTE.md`) e a primeira rodada procedural virou a base visual. A partir daqui, cada fase gera pelos geradores de `tools/art/` a arte do que entrega (personagem e criatura na F2 e F3, recursos na F2, e assim por diante). Rodadas só de refinamento ficam para o fim do estágio B, antes de avaliar o loop, e para o polimento do estágio E.
-- **Ficou para depois, sem bloquear a F2:** revisão visual da direção no checklist `tests/manual/visual_2_5d.md`; teste com gamepad físico; medição numa máquina modesta (adiada para o estágio E por decisão da direção); tela de remapeamento (a lógica existe e está testada; a interface entra com as opções de acessibilidade na F9).
+- **Revisão visual (02/12/2026):** aprovada pela direção para o estado atual do projeto (`tests/manual/visual_2_5d.md`). O teste físico com gamepad não foi realizado, por decisão da direção: não conta como aprovado nem como falha e não bloqueia a F2.
+- **Ficou para depois, sem bloquear a F2:** medição numa máquina modesta (adiada para o estágio E por decisão da direção); tela de remapeamento (a lógica existe e está testada; a interface entra com as opções de acessibilidade na F9).
 - **Objetivo:** validar a integração entre movimentação, profundidade, iluminação, construção, navegação, entrada e salvamento, e criar o núcleo que todas as fases usam.
 - **Funcionalidades:**
   - Instalar o GUT e rodar a suíte existente.
@@ -69,9 +70,11 @@ As decisões ainda pendentes que bloqueiam fases aparecem em "Bloqueios" em cada
 
 ### F2 · Personagem, inventário e coleta
 - **Objetivo:** o personagem vive no mundo: tem atributos, carrega coisas e coleta.
+- **Preparação feita em 02/12/2026 (branch `f2-preparacao`):** relógio que nunca perde tempo (TMP-005, ADR 0016); validação de dados em duas etapas (GER-007); região do protótipo em dados (MUN-009, ADR 0018); atributos, derivados, recursos e modificadores especificados e implementados no domínio (PRG-007 a PRG-011, CMB-008); inventário, equipamento e durabilidade (INV-001 a INV-005, INV-007); coleta com excedente no chão (COL-001 a COL-007); contextos de entrada e interface do inventário por foco (ACE-008, ADR 0017); save no formato 2 com migração do formato 1. 154 testes automatizados passando (22 arquivos).
+- **Falta para concluir a F2:** baú (armazenamento da base, INV-007 com estrutura), consumíveis com efeito, arte do personagem e da criatura pelo gerador, interface de investimento de pontos (a regra e o domínio existem; os pontos vêm dos níveis da F8), e a sessão de teste manual da direção.
 - **Funcionalidades:** atributos e derivados; Vida, Vigor e Energia; inventário com espaços e pilhas; equipamento; baú; durabilidade; coleta com ferramenta e regeneração pelo relógio; interface de inventário navegável por gamepad. (Fome e cansaço saíram do escopo em 02/12/2026.)
 - **Dependências:** F1.
-- **Critérios de conclusão:** INV-001 a INV-007, CMB-002, COL-001 a COL-003 testados; tudo salva e carrega.
+- **Critérios de conclusão:** INV-001 a INV-005 e INV-007, CMB-002, CMB-008, COL-001 a COL-007, PRG-007 a PRG-011 e ACE-008 testados; tudo salva e carrega, e saves da F1 continuam carregando. INV-006 (itens de missão) passou para a F3, junto do sistema de missões.
 - **Testes:** empilhamento, transbordo e transferência sem perda nem duplicação; atributos derivados; regeneração por tempo.
 - **Riscos:** baixo. Atenção para a interface não calcular regras.
 
@@ -81,10 +84,11 @@ As decisões ainda pendentes que bloqueiam fases aparecem em "Bloqueios" em cada
   - Construção simples real: 3 a 5 estruturas (fogueira, cama, baú, bancada, cerca) com obra por etapas e demolição.
   - Combate básico: ataque, esquiva e uma habilidade, com **estrutura genérica de afinidades** em dados (CMB-007).
   - Uma ou duas espécies vinculáveis e uma criatura companheira que segue e luta.
+  - Vida, Vigor, Energia e modificadores saem de `CharacterStats` para componentes compartilhados (CMB-003), quando a criatura e os inimigos precisarem deles; as distâncias da criatura companheira (CRI-011) passam para dados.
   - Sistema mínimo de missões, com 2 ou 3 objetivos de tutorial.
   - Região de protótipo (P-31).
 - **Dependências:** F2.
-- **Critérios de conclusão:** sessão de teste de 30 a 60 minutos feita por pelo menos uma pessoa que não implementou, com o roteiro de TESTES.md, seção 13; resultado registrado e decisão de seguir, ajustar ou reprojetar.
+- **Critérios de conclusão:** INV-006 (itens de missão em aba própria) implementado e testado com o sistema mínimo de missões; sessão de teste de 30 a 60 minutos feita por pelo menos uma pessoa que não implementou, com o roteiro de TESTES.md, seção 13; resultado registrado e decisão de seguir, ajustar ou reprojetar.
 - **Testes:** recusa de posicionamento por motivo; obra e devolução de materiais; captura com teto; missão avança por evento; save de uma partida completa do protótipo.
 - **Integrações:** coleta → inventário → construção; combate → captura; tudo → save.
 - **Riscos:** o loop não engajar. É exatamente o que este estágio existe para descobrir cedo.
@@ -130,7 +134,7 @@ Meta do estágio: **duas regiões conectadas** e o **Ato I** completo, com todos
 ### F9 · Dificuldade, ameaças e conteúdo do Ato I
 - **Funcionalidades:** configurações de dificuldade (P-26), ameaças à base (P-25), clima e eventos regionais, segunda região, conteúdo narrativo do Ato I, missões e diálogos, menus, opções de acessibilidade completas.
 - **Dependências:** F4 a F8.
-- **Bloqueios:** decisões narrativas ainda abertas que afetarem o Ato I (NP-03 a NP-05); repositório privado de conteúdo criado (ADR 0013).
+- **Bloqueios:** decisões narrativas ainda abertas que afetarem o Ato I (NP-03 a NP-05). O conteúdo narrativo entra em `data/`, no próprio repositório (ADR 0015).
 - **Critérios de conclusão:** DIF-001 a DIF-003, MUN-005 a MUN-007 e ACE-001 a ACE-006 testados; jogar do início ao fim do Ato I em cada predefinição de dificuldade; saves das fases anteriores carregam.
 - **Riscos:** volume de conteúdo; produzir a segunda região é a maior parte do trabalho.
 

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="NewGameSettings" format=3]
+
+[ext_resource type="Script" path="res://src/core/session/new_game_settings.gd" id="1"]
+[ext_resource type="Script" path="res://src/inventory/item_amount.gd" id="2"]
+
+[sub_resource type="Resource" id="start_0"]
+script = ExtResource("2")
+item_id = &"item.stone_pickaxe"
+count = 1
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("2")
+item_id = &"item.leather_cap"
+count = 1
+
+[resource]
+script = ExtResource("1")
+id = &"config.new_game"
+region_id = &"region.prototype"
+starting_items = Array[ExtResource("2")]([SubResource("start_0"), SubResource("start_1")])

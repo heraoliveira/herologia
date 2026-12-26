@@ -1,6 +1,6 @@
 # 0013 · Conteúdo narrativo fora do repositório público
 
-- **Estado:** Aceito
+- **Estado:** Substituído por 0015 (02/12/2026: o repositório continua privado)
 - **Data:** 01/12/2026
 - **Relacionado:** ADR 0007, ARQUITETURA (seção 11), decisão da direção: o repositório será público
 

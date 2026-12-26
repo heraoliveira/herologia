@@ -1,7 +1,10 @@
 class_name DefinitionRegistry
 extends RefCounted
-## Carrega, valida e resolve definições de dados por ID (GER-003).
+## Carrega, valida e resolve definições de dados por ID (GER-003, GER-007).
 ##
+## A validação tem duas etapas: cada definição se confere sozinha ao ser registrada, e depois de
+## carregar tudo `resolve_references()` confere as referências entre elas. Uma definição com
+## referência quebrada sai do registro, e as que dependiam dela também (em cascata).
 ## Usado pelo autoload `DataRegistry`; testável isoladamente.
 
 var _definitions: Dictionary[StringName, GameDefinition] = {}
@@ -29,9 +32,34 @@ func register(definition: GameDefinition, source: String = "") -> bool:
 	return true
 
 
-## Carrega recursivamente todos os `.tres` e `.res` de uma pasta.
-## Em builds exportados os arquivos aparecem com o sufixo `.remap`, que é removido.
+## Carrega recursivamente todos os `.tres` e `.res` de uma pasta e confere as referências.
 func load_directory(path: String) -> void:
+	_load_files(path)
+	resolve_references()
+
+
+## Etapa 2: confere as referências de todas as definições registradas. Remove as inválidas até
+## não sobrar nenhuma referência quebrada. Devolve quantas foram removidas.
+func resolve_references() -> int:
+	var removed := 0
+	var changed := true
+	while changed:
+		changed = false
+		for definition_id: StringName in _sorted_ids():
+			var problems := _definitions[definition_id].validate_references(self)
+			if problems.is_empty():
+				continue
+			for problem: String in problems:
+				errors.append("%s: id '%s': %s" % [_sources[definition_id], definition_id, problem])
+			_definitions.erase(definition_id)
+			_sources.erase(definition_id)
+			removed += 1
+			changed = true
+	return removed
+
+
+## Etapa 1, recursiva. Em builds exportados os arquivos aparecem com o sufixo `.remap`.
+func _load_files(path: String) -> void:
 	var dir := DirAccess.open(path)
 	if dir == null:
 		return
@@ -46,7 +74,7 @@ func load_directory(path: String) -> void:
 	var subdirs: PackedStringArray = dir.get_directories()
 	subdirs.sort()
 	for subdir: String in subdirs:
-		load_directory(path.path_join(subdir))
+		_load_files(path.path_join(subdir))
 
 
 func has_definition(definition_id: StringName) -> bool:
@@ -61,9 +89,7 @@ func get_definition(definition_id: StringName) -> GameDefinition:
 ## Devolve todas as definições de uma categoria, ordenadas por ID.
 func get_all(category: String) -> Array[GameDefinition]:
 	var result: Array[GameDefinition] = []
-	var ids: Array[StringName] = _definitions.keys()
-	ids.sort()
-	for definition_id: StringName in ids:
+	for definition_id: StringName in _sorted_ids():
 		if String(definition_id).begins_with(category + "."):
 			result.append(_definitions[definition_id])
 	return result
@@ -71,3 +97,10 @@ func get_all(category: String) -> Array[GameDefinition]:
 
 func count() -> int:
 	return _definitions.size()
+
+
+## IDs em ordem alfabética (StringName ordena por endereço, não por texto).
+func _sorted_ids() -> Array[StringName]:
+	var ids: Array[StringName] = _definitions.keys()
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return ids

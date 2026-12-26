@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"item.tool_without_tier"
+name_key = "item.stone.name"
+icon_name = "stone"
+kind = 3
+max_durability = 10
+tool_type = &"pickaxe"
+tool_tier = 0

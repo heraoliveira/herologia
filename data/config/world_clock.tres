@@ -11,3 +11,4 @@ dawn = 0.25
 dusk = 0.9167
 start_time_of_day = 0.35
 max_ticks_per_frame = 32
+max_segment_seconds = 60.0

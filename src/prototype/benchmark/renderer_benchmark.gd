@@ -72,7 +72,7 @@ func _measure(light_count: int) -> Dictionary:
 
 func _set_night() -> void:
 	var clock := GameSession.clock
-	clock.elapsed_seconds = 0.02 * clock.settings.day_length_seconds
+	clock.set_time(0.02 * clock.settings.day_length_seconds)
 	clock.paused = true
 
 

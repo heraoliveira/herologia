@@ -19,7 +19,7 @@ func _run() -> void:
 	player.input_enabled = false
 	player.aim_locked = true
 
-	await _shot("01_dia_visao_geral", PrototypeRegion.PLAYER_START, 0.5)
+	await _shot("01_dia_visao_geral", GameSession.get_region_definition().player_start, 0.5)
 	await _shot("02_atras_da_cabana", Vector2i(4, 7), 0.5, 0.6)
 	await _shot("03_na_frente_da_cabana", Vector2i(6, 12), 0.5)
 	await _shot("04_no_plato", Vector2i(18, 8), 0.5)
@@ -62,6 +62,20 @@ func _run() -> void:
 	report.append("load: %s" % error_string(GameSession.load_game("capture")))
 	report.append("posição restaurada: %s; estruturas antes %d, depois %d" % [player.position.is_equal_approx(before), hut_count, GameSession.base.get_buildings().size()])
 
+	# Coleta, monte no chão e inventário (F2).
+	_set_time(0.45)
+	_place_player(Vector2i(12, 11))
+	for action: int in 3:
+		world._interact()
+		await _wait(0.7)
+	report.append("coleta: madeira %d, fibra %d" % [GameSession.inventory.count_of(&"item.wood"), GameSession.inventory.count_of(&"item.fiber")])
+	GameSession.world_items.drop(world.region.id, Vector2i(11, 12), [ItemStack.new(&"item.stone", 6)] as Array[ItemStack])
+	await _shot_here("14_coleta_e_monte", 0.4)
+	world.inventory_panel.open()
+	await _shot_here("15_inventario", 0.3)
+	report.append("inventário aberto, contexto modal: %s" % InputRouter.contexts.is_modal())
+	world.inventory_panel.close()
+
 	var file := FileAccess.open(output_dir.path_join("relatorio.txt"), FileAccess.WRITE)
 	file.store_string("\n".join(report) + "\n")
 	file.close()
@@ -91,7 +105,7 @@ func _place_player(cell: Vector2i) -> void:
 
 func _set_time(time_of_day: float) -> void:
 	var clock := GameSession.clock
-	clock.elapsed_seconds = (clock.get_day() - 1) * clock.settings.day_length_seconds + time_of_day * clock.settings.day_length_seconds
+	clock.set_time((clock.get_day() - 1) * clock.settings.day_length_seconds + time_of_day * clock.settings.day_length_seconds)
 
 
 func _wait(seconds: float) -> void:

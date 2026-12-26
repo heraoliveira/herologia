@@ -1,0 +1,179 @@
+{
+	"format_version": 2,
+	"game_version": "0.0.0",
+	"saved_at": "2026-12-02T03:00:00",
+	"modules": {
+		"base": {
+			"version": 1,
+			"buildings": [
+				{
+					"id": "0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+					"definition_id": "building.small_hut",
+					"origin": [
+						5,
+						8
+					],
+					"rotation": 0
+				},
+				{
+					"id": "1f2e3d4c5b6a79880716253443526170",
+					"definition_id": "building.low_wall",
+					"origin": [
+						12,
+						15
+					],
+					"rotation": 1
+				},
+				{
+					"id": "9a8b7c6d5e4f30211203f4e5d6c7b8a9",
+					"definition_id": "building.wooden_crate",
+					"origin": [
+						17,
+						7
+					],
+					"rotation": 3
+				}
+			]
+		},
+		"character": {
+			"version": 1,
+			"attributes": {
+				"strength": 6,
+				"agility": 5,
+				"vitality": 5,
+				"intelligence": 5,
+				"spirit": 5
+			},
+			"unspent_points": 1,
+			"resources": {
+				"life": 120.0,
+				"vigor": 85.0,
+				"energy": 60.0
+			},
+			"now": 2016.5,
+			"vigor_regen_resume_at": 2010.0,
+			"effects": [
+				{
+					"source": "bencao",
+					"negative": false,
+					"expires_at": 2100.0,
+					"modifiers": [
+						{
+							"stat": "magic_power",
+							"mode": "percent",
+							"value": 0.1
+						}
+					]
+				}
+			]
+		},
+		"clock": {
+			"version": 2,
+			"elapsed_seconds": 2016.5,
+			"processed_seconds": 2016.5
+		},
+		"companion": {
+			"version": 1,
+			"position": [
+				-16.0,
+				192.0
+			],
+			"facing": 2
+		},
+		"equipment": {
+			"version": 1,
+			"slots": {
+				"head": {
+					"item_id": "item.leather_cap",
+					"count": 1,
+					"instance_id": "37de52e98541d7393340286fe3921f5f",
+					"durability": 110
+				}
+			}
+		},
+		"inventory": {
+			"version": 1,
+			"slots": [
+				{
+					"item_id": "item.stone_pickaxe",
+					"count": 1,
+					"instance_id": "7fc379b855f64c65d0e2bf3829774f5a",
+					"durability": 70
+				},
+				{
+					"item_id": "item.stone",
+					"count": 12
+				},
+				{
+					"item_id": "item.wood",
+					"count": 3
+				},
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null
+			]
+		},
+		"player": {
+			"version": 2,
+			"region_id": "region.prototype",
+			"position": [
+				-32.0,
+				176.0
+			],
+			"facing": 4
+		},
+		"region": {
+			"version": 1,
+			"region_id": "region.prototype",
+			"progress": {
+				"branches_b": 1
+			},
+			"depleted": {
+				"stone_a": 2900.0
+			}
+		},
+		"world_items": {
+			"version": 1,
+			"piles": [
+				{
+					"id": "ee87e3e1b2680e742565e2165029f9c9",
+					"region_id": "region.prototype",
+					"cell": [
+						6,
+						13
+					],
+					"stacks": [
+						{
+							"item_id": "item.stone",
+							"count": 3
+						}
+					]
+				}
+			]
+		}
+	}
+}

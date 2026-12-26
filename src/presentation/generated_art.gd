@@ -63,6 +63,12 @@ static func building(art_name: String, rotation: int) -> BuildingArt:
 	return art
 
 
+## Ícone de item (assets/generated/items/icons/<nome>.png), ou `null` se faltar.
+static func item_icon(icon_name: String) -> Texture2D:
+	var path := "%s/items/icons/%s.png" % [ROOT, icon_name]
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
 static func _meta(group: String, sheet: String) -> Dictionary:
 	var key := "%s/%s" % [group, sheet]
 	if not _meta_cache.has(key):

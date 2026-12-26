@@ -2,7 +2,7 @@
 
 RPG para PC, single-player, com perspectiva isométrica e apresentação 2.5D em pixel art detalhada. Combina combate em tempo real, exploração de regiões, coleta, construção e administração de bases, captura e criação de criaturas, e progressão livre de personagem, numa narrativa que envolve divindades de diferentes tradições mitológicas.
 
-**Estado:** protótipo técnico concluído (F1). Ao rodar o projeto abre uma cena de teste (não é conteúdo do jogo) com terreno em dois níveis, construção, criatura, luz, dia e noite e save. O próximo passo é o protótipo de gameplay (F2). Veja o [roadmap](docs/ROADMAP.md).
+**Estado:** protótipo técnico concluído (F1) e base da F2 preparada (personagem com atributos e Vida, Vigor e Energia, inventário e equipamento, coleta com excedente no chão, região em dados, save no formato 2). Ao rodar o projeto abre uma cena de teste (não é conteúdo do jogo) com terreno em dois níveis, recursos para coletar, inventário, construção, criatura, luz, dia e noite e save. O próximo passo é concluir a F2. Veja o [roadmap](docs/ROADMAP.md).
 
 ## Tecnologias
 
@@ -27,12 +27,17 @@ Ferramentas de arte e apoio previstas: Aseprite, Krita, Blender, Audacity, Git e
 |---|---|---|
 | Mover / correr | WASD ou setas / Shift | Analógico esquerdo / L3 |
 | Mirar | Mouse | Analógico direito |
+| Coletar ou recolher o que está ao lado | E | A |
+| Abrir e fechar o inventário | I | Y |
+| No inventário: mover / pegar e soltar / largar no chão / cancelar | Setas / Enter / G / Esc | Direcional / A / X / B |
 | Mandar a criatura até o ponto mirado | C ou botão do meio | X |
 | Entrar e sair do modo de construção | B | R3 |
 | Posicionar / girar / trocar estrutura / sair | Clique / R / Q / botão direito | A / RB / LB / B |
 | Alternar o modo remover (no modo de construção) | X | Y |
 | Salvar / carregar (desenvolvimento) | F5 / F4 durante o jogo (F9 pausa o jogo rodando dentro do editor) | — |
 | Passar o tempo, de 1 a 48 horas (desenvolvimento) | T abre o painel; setas escolhem, Enter confirma, Esc cancela | — |
+
+As ações valem por contexto (mundo, construção, interface): o mesmo botão pode ter papéis diferentes em cada um, e com uma interface aberta nada chega ao mundo (ACE-008).
 
 ## Testes
 
@@ -79,4 +84,4 @@ As pastas `data/`, `assets/` e os módulos de `src/` são criados quando a fase 
 | [docs/decisions/](docs/decisions/README.md) | Registros de decisões técnicas |
 | [AGENTS.md](AGENTS.md) | Como trabalhar no repositório (pessoas e agentes de IA) |
 
-O documento de design completo e o conteúdo narrativo são privados e não fazem parte deste repositório público ([ADR 0013](docs/decisions/0013-conteudo-narrativo-e-repositorio-publico.md)).
+O repositório é privado ([ADR 0015](docs/decisions/0015-repositorio-privado.md)). O documento de design (`privado/preludio.md`) é o documento de trabalho da direção e fica fora do Git; o que a implementação precisa está em `docs/`.

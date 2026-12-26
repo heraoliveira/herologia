@@ -24,10 +24,10 @@ func _ready() -> void:
 	_help.position = Vector2(6, 340)
 	_message.position = Vector2(260, 20)
 	add_child(_time_skip)
-	_time_skip.skipped.connect(func(hours: int) -> void: _show_message(tr("time_skip.done") % hours))
-	EventBus.game_saved.connect(func(_slot: String) -> void: _show_message(tr("save.saved")))
-	EventBus.game_loaded.connect(func(_slot: String, from_backup: bool) -> void: _show_message(tr("save.loaded_backup" if from_backup else "save.loaded")))
-	EventBus.persistence_failed.connect(func(_slot: String, key: String) -> void: _show_message(tr(key)))
+	_time_skip.skipped.connect(func(hours: int) -> void: show_message(tr("time_skip.done") % hours))
+	EventBus.game_saved.connect(func(_slot: String) -> void: show_message(tr("save.saved")))
+	EventBus.game_loaded.connect(func(_slot: String, from_backup: bool) -> void: show_message(tr("save.loaded_backup" if from_backup else "save.loaded")))
+	EventBus.persistence_failed.connect(func(_slot: String, key: String) -> void: show_message(tr(key)))
 
 
 ## Abre o painel de passar o tempo (ferramenta de desenvolvimento).
@@ -35,7 +35,19 @@ func open_time_skip() -> void:
 	_time_skip.open()
 
 
-func _show_message(text: String) -> void:
+## Mostra o resultado de uma ação de coleta (COL-001, COL-004).
+func show_gather_result(result: GatheringService.Result) -> void:
+	match result.status:
+		GatheringService.Status.COMPLETED:
+			if result.dropped_count > 0:
+				show_message(tr("gather.dropped") % result.dropped_count)
+			else:
+				show_message(tr("gather.completed") % result.added_to_inventory)
+		GatheringService.Status.NEEDS_TOOL, GatheringService.Status.UNAVAILABLE:
+			show_message(tr(GatheringService.MESSAGE_KEYS[result.status]))
+
+
+func show_message(text: String) -> void:
 	_message.text = text
 	_message_timer = MESSAGE_SECONDS
 
@@ -53,6 +65,11 @@ func _process(delta: float) -> void:
 		time_line += "  " + tr("hud.night")
 	lines.append(time_line)
 	lines.append(tr("hud.elevation") % world.player.elevation)
+	var stats := GameSession.character
+	lines.append(tr("hud.resources") % [
+		stats.get_resource(CharacterStats.Pool.LIFE), stats.get_stat(&"life_max"),
+		stats.get_resource(CharacterStats.Pool.VIGOR), stats.get_stat(&"vigor_max"),
+		stats.get_resource(CharacterStats.Pool.ENERGY), stats.get_stat(&"energy_max")])
 	var build := world.build_controller
 	if build.active:
 		if build.remove_mode:

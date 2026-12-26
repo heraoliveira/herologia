@@ -20,6 +20,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 
 EventBus="*res://src/core/event_bus.gd"
 Settings="*res://src/core/settings.gd"
+InputRouter="*res://src/core/input/input_router.gd"
 DataRegistry="*res://src/core/data_registry.gd"
 GameSession="*res://src/core/session/game_session.gd"
 

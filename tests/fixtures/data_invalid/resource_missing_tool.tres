@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/world/gathering/resource_definition.gd" id="1"]
+[ext_resource type="Script" path="res://src/inventory/item_amount.gd" id="2"]
+
+[sub_resource type="Resource" id="drop_0"]
+script = ExtResource("2")
+item_id = &"item.stone"
+count = 1
+
+[resource]
+script = ExtResource("1")
+id = &"resource.missing_tool"
+name_key = "resource.missing_tool.name"
+art_name = "stone_node"
+drops = Array[ExtResource("2")]([SubResource("drop_0")])
+required_tool_type = &"serrote"
+required_tool_tier = 1

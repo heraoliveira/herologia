@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"item.flint"
+name_key = "item.flint.name"
+kind = 0
+icon_name = "flint"
+weight = 0.2

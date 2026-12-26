@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/world/gathering/resource_definition.gd" id="1"]
+[ext_resource type="Script" path="res://src/inventory/item_amount.gd" id="2"]
+
+[sub_resource type="Resource" id="drop_0"]
+script = ExtResource("2")
+item_id = &"item.stone"
+count = 4
+
+[sub_resource type="Resource" id="drop_1"]
+script = ExtResource("2")
+item_id = &"item.flint"
+count = 1
+
+[resource]
+script = ExtResource("1")
+id = &"resource.stone_node"
+name_key = "resource.stone_node.name"
+art_name = "stone_node"
+drops = Array[ExtResource("2")]([SubResource("drop_0"), SubResource("drop_1")])
+required_tool_type = &"pickaxe"
+required_tool_tier = 1
+tool_wear = 2
+actions_required = 4
+action_seconds = 0.6
+heavy = true
+regen_hours = 24.0
