@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://src/world/region/region_prop.gd" id="4"]
 [ext_resource type="Script" path="res://src/world/region/region_resource.gd" id="5"]
 [ext_resource type="Script" path="res://src/world/region/region_building.gd" id="6"]
+[ext_resource type="Script" path="res://src/world/region/region_spawn.gd" id="7"]
 
 [sub_resource type="Resource" id="area_plateau"]
 script = ExtResource("2")
@@ -193,6 +194,41 @@ building_id = &"building.wooden_crate"
 origin = Vector2i(17, 7)
 rotation = 0
 
+[sub_resource type="Resource" id="spawn_0"]
+script = ExtResource("7")
+spawn_id = &"hare_a"
+species_id = &"species.moss_hare"
+cell = Vector2i(4, 20)
+respawn_hours = 6.0
+
+[sub_resource type="Resource" id="spawn_1"]
+script = ExtResource("7")
+spawn_id = &"hare_b"
+species_id = &"species.moss_hare"
+cell = Vector2i(20, 22)
+respawn_hours = 6.0
+
+[sub_resource type="Resource" id="spawn_2"]
+script = ExtResource("7")
+spawn_id = &"bristle_a"
+species_id = &"species.bristleback"
+cell = Vector2i(18, 17)
+respawn_hours = 12.0
+
+[sub_resource type="Resource" id="spawn_3"]
+script = ExtResource("7")
+spawn_id = &"bristle_b"
+species_id = &"species.bristleback"
+cell = Vector2i(22, 20)
+respawn_hours = 12.0
+
+[sub_resource type="Resource" id="spawn_4"]
+script = ExtResource("7")
+spawn_id = &"fox_a"
+species_id = &"species.ember_fox"
+cell = Vector2i(16, 10)
+respawn_hours = 12.0
+
 [resource]
 script = ExtResource("1")
 id = &"region.prototype"
@@ -205,6 +241,7 @@ ramps = Array[ExtResource("3")]([SubResource("ramp_0")])
 props = Array[ExtResource("4")]([SubResource("prop_0"), SubResource("prop_1"), SubResource("prop_2"), SubResource("prop_3"), SubResource("prop_4"), SubResource("prop_5"), SubResource("prop_6"), SubResource("prop_7"), SubResource("prop_8"), SubResource("prop_9"), SubResource("prop_10"), SubResource("prop_11"), SubResource("prop_12"), SubResource("prop_13")])
 resources = Array[ExtResource("5")]([SubResource("res_0"), SubResource("res_1"), SubResource("res_2"), SubResource("res_3"), SubResource("res_4"), SubResource("res_5"), SubResource("res_6"), SubResource("res_7"), SubResource("res_8"), SubResource("res_9")])
 buildings = Array[ExtResource("6")]([SubResource("bld_0"), SubResource("bld_1"), SubResource("bld_2")])
+spawns = Array[ExtResource("7")]([SubResource("spawn_0"), SubResource("spawn_1"), SubResource("spawn_2"), SubResource("spawn_3"), SubResource("spawn_4")])
 bush_count = 26
 player_start = Vector2i(10, 12)
 companion_start = Vector2i(11, 13)

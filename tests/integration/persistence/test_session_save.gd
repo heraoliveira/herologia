@@ -128,9 +128,12 @@ func test_extra_scene_saveable_is_included() -> void:
 
 
 # REGRA: INV-009
-# Tirar um baú com itens não perde nada: o conteúdo cai num monte na célula dele.
+# REGRA: CON-006
+# Tirar um baú com itens não perde nada: o conteúdo cai num monte na célula dele, e a parte de
+# demolição do custo volta ao inventário.
 func test_removing_a_chest_drops_its_contents_on_the_ground() -> void:
-	var chest: BuildingInstance = session.base.place(&"building.chest", Vector2i(4, 4), 0).instance
+	var chest := ConstructionHelper.build(session.base, session.registry, &"building.chest", Vector2i(4, 4))
+	var wood_before: int = session.inventory.count_of(&"item.wood")
 	chest.storage.add(ItemStack.new(&"item.wood", 12))
 	chest.storage.add(ItemStack.create(session.registry.get_definition(&"item.stone_pickaxe") as ItemDefinition, 1)[0])
 	assert_true(session.remove_building(chest.id))
@@ -141,6 +144,7 @@ func test_removing_a_chest_drops_its_contents_on_the_ground() -> void:
 	for stack: ItemStack in session.world_items.get_stacks(pile_id):
 		total += stack.count
 	assert_eq(total, 13)
+	assert_eq(session.inventory.count_of(&"item.wood") - wood_before, 4, "metade dos 8 de madeira")
 
 
 class SaveableMarker:

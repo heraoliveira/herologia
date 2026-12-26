@@ -97,11 +97,12 @@ func test_newer_version_is_rejected_without_using_backups() -> void:
 
 # REGRA: PER-002
 func test_old_version_is_migrated_in_sequence() -> void:
-	_write_raw(store.get_save_path("slot_a"), JSON.stringify({"format_version": 0, "modules": {"old": true}}))
-	store.migrations[0] = func(document: Dictionary) -> Dictionary:
+	var oldest := SaveStore.FORMAT_VERSION - 2
+	_write_raw(store.get_save_path("slot_a"), JSON.stringify({"format_version": oldest, "modules": {"old": true}}))
+	store.migrations[oldest] = func(document: Dictionary) -> Dictionary:
 		document["modules"] = {"migrated": document["modules"]["old"]}
 		return document
-	store.migrations[1] = func(document: Dictionary) -> Dictionary:
+	store.migrations[oldest + 1] = func(document: Dictionary) -> Dictionary:
 		document["modules"]["steps"] = 2
 		return document
 	var result := store.read("slot_a")

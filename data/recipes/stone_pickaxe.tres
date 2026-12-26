@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/crafting/recipe_definition.gd" id="1"]
+[ext_resource type="Script" path="res://src/inventory/item_amount.gd" id="2"]
+
+[sub_resource type="Resource" id="in_0"]
+script = ExtResource("2")
+item_id = &"item.wood"
+count = 2
+
+[sub_resource type="Resource" id="in_1"]
+script = ExtResource("2")
+item_id = &"item.stone"
+count = 3
+
+[sub_resource type="Resource" id="in_2"]
+script = ExtResource("2")
+item_id = &"item.fiber"
+count = 2
+
+
+[resource]
+script = ExtResource("1")
+id = &"recipe.stone_pickaxe"
+ingredients = Array[ExtResource("2")]([SubResource("in_0"), SubResource("in_1"), SubResource("in_2")])
+result_id = &"item.stone_pickaxe"
+result_count = 1

@@ -1,8 +1,7 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/prototype/tech_prototype.gd" id="1"]
 [ext_resource type="PackedScene" path="res://src/character/player_character.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://src/creatures/companion_creature.tscn" id="3"]
 [ext_resource type="Script" path="res://src/presentation/day_night_modulate.gd" id="4"]
 [ext_resource type="Script" path="res://src/base/view/build_controller.gd" id="5"]
 [ext_resource type="Script" path="res://src/ui/prototype_hud.gd" id="6"]
@@ -20,8 +19,6 @@ y_sort_enabled = true
 y_sort_enabled = true
 
 [node name="Player" parent="World" instance=ExtResource("2")]
-
-[node name="Companion" parent="World" instance=ExtResource("3")]
 
 [node name="Cliffs" type="StaticBody2D" parent="."]
 collision_layer = 2

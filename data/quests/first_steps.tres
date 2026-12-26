@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="QuestDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/quests/quest_definition.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/quest_objective.gd" id="2"]
+[ext_resource type="Script" path="res://src/inventory/item_amount.gd" id="3"]
+
+[sub_resource type="Resource" id="obj_0"]
+script = ExtResource("2")
+kind = 0
+target_id = &"item.wood"
+count = 5
+text_key = "quest.first_steps.wood"
+
+[sub_resource type="Resource" id="obj_1"]
+script = ExtResource("2")
+kind = 1
+target_id = &"building.campfire"
+count = 1
+text_key = "quest.first_steps.campfire"
+
+[sub_resource type="Resource" id="reward_0"]
+script = ExtResource("3")
+item_id = &"item.bandage"
+count = 2
+
+[resource]
+script = ExtResource("1")
+id = &"quest.first_steps"
+name_key = "quest.first_steps.name"
+objectives = Array[ExtResource("2")]([SubResource("obj_0"), SubResource("obj_1")])
+rewards = Array[ExtResource("3")]([SubResource("reward_0")])
+starts_active = true
+next_quest_id = &"quest.tools"

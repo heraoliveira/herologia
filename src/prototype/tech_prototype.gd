@@ -8,6 +8,9 @@ const NAVIGATION_AGENT_RADIUS := 4.0
 var region: RegionDefinition
 var terrain: TerrainMap
 var inventory_panel: InventoryPanel
+var crafting_panel: CraftingPanel
+var creatures: CreatureDirector
+var player_combat: PlayerCombat
 var tiles: TerrainTileSet
 var _views: Dictionary[String, BuildingView] = {}
 var _lamps: Array[Node] = []
@@ -20,15 +23,18 @@ var _navigation_dirty: bool = false
 @onready var plateau_layer: TileMapLayer = $World/Plateau
 @onready var world_root: Node2D = $World
 @onready var player: PlayerCharacter = $World/Player
-@onready var companion: CompanionCreature = $World/Companion
 @onready var cliffs: StaticBody2D = $Cliffs
 @onready var navigation_region: NavigationRegion2D = $Navigation
 @onready var build_controller: BuildController = $BuildController
 @onready var hud: PrototypeHud = $Hud
 
 
-func _ready() -> void:
+## A partida começa antes de os filhos ficarem prontos: eles leem o registro e os serviços dela.
+func _enter_tree() -> void:
 	GameSession.start_new_game()
+
+
+func _ready() -> void:
 	region = GameSession.get_region_definition()
 	terrain = GameSession.terrain
 	_setup_tiles()
@@ -36,6 +42,7 @@ func _ready() -> void:
 	GameSession.base.building_added.connect(_on_building_added)
 	GameSession.base.building_removed.connect(_on_building_removed)
 	GameSession.base.buildings_reset.connect(_on_buildings_reset)
+	GameSession.base.building_changed.connect(_on_building_changed)
 	GameSession.region.resource_changed.connect(_on_resource_changed)
 	GameSession.world_items.pile_changed.connect(_on_pile_changed)
 	GameSession.world_items.pile_removed.connect(_on_pile_removed)
@@ -45,14 +52,32 @@ func _ready() -> void:
 	player.terrain = terrain
 	player.region_id = region.id
 	player.position = IsoMath.cell_to_screen(region.player_start)
-	companion.terrain = terrain
-	companion.leader = player
-	companion.position = IsoMath.cell_to_screen(region.companion_start)
+	player_combat = PlayerCombat.new()
+	player_combat.name = "Combat"
+	player_combat.player = player
+	player.combat = player_combat
+	creatures = CreatureDirector.new()
+	creatures.name = "Creatures"
+	creatures.world_root = world_root
+	creatures.terrain = terrain
+	creatures.leader = player
+	add_child(creatures)
+	player_combat.director = creatures
+	player.add_child(player_combat)
+	player_combat.message.connect(hud.show_message)
 	build_controller.world = self
 	hud.world = self
 	inventory_panel = InventoryPanel.create(GameSession.inventory, GameSession.equipment, GameSession.character, _drop_from_inventory, _use_from_inventory)
+	inventory_panel.quest_items_source = GameSession.quests.get_quest_items
 	inventory_panel.message.connect(hud.show_message)
 	hud.add_child(inventory_panel)
+	crafting_panel = CraftingPanel.create()
+	crafting_panel.message.connect(hud.show_message)
+	hud.add_child(crafting_panel)
+	GameSession.quests.quest_completed.connect(func(quest_id: StringName, _overflow: Array[ItemStack]) -> void:
+		hud.show_message(tr("quest.completed") % tr(GameSession.quests.get_definition(quest_id).name_key)))
+	GameSession.quests.quest_started.connect(func(quest_id: StringName) -> void:
+		hud.show_message(tr("quest.started") % tr(GameSession.quests.get_definition(quest_id).name_key)))
 	InputRouter.action_pressed.connect(_on_action)
 	_rebuild_navigation()
 	_attach_debug_tools()
@@ -77,7 +102,9 @@ func ground_point_of(screen_point: Vector2) -> Vector2:
 func _on_action(action: StringName) -> void:
 	match action:
 		&"creature_command":
-			companion.command_to(ground_point_of(player.aim_screen_point))
+			var companion := creatures.first_companion()
+			if companion != null:
+				companion.command_to(ground_point_of(player.aim_screen_point))
 		&"interact":
 			_interact()
 		&"inventory_toggle":
@@ -100,14 +127,49 @@ func _interact() -> void:
 	var cell := IsoMath.screen_to_cell(player.position)
 	var reach := GameSession.character.settings.interaction_reach_cells
 	var target := Interaction.find_target(region, GameSession.region, GameSession.world_items, GameSession.base, terrain, cell, reach)
-	if target.storage_id != "":
-		inventory_panel.open(GameSession.base.get_building(target.storage_id).storage)
+	if target.building_id != "":
+		_interact_with_building(GameSession.base.get_building(target.building_id))
 	elif target.pile_id != "":
 		var moved := GameSession.world_items.pick_up(target.pile_id, GameSession.inventory)
 		hud.show_message(tr("pickup.done") % moved if moved > 0 else tr("pickup.error.full"))
 	elif target.placement_id != &"":
 		var result := GameSession.gathering.act(target.placement_id)
 		hud.show_gather_result(result)
+
+
+## Obra: entrega materiais ou mostra o andamento. Pronta: usa a função da estrutura.
+func _interact_with_building(building: BuildingInstance) -> void:
+	var definition := GameSession.base.get_definition(building.definition_id)
+	match building.state:
+		BuildingInstance.State.PLANNED:
+			var status := GameSession.base.deliver(building.id, GameSession.material_provider())
+			hud.show_message(_delivery_message(building, definition, status))
+		BuildingInstance.State.BUILDING:
+			var left := ceili(building.complete_at - GameSession.clock.processed_seconds)
+			hud.show_message(tr("construction.in_progress") % [tr(definition.name_key), maxi(left, 0)])
+		BuildingInstance.State.COMPLETE:
+			if building.storage != null:
+				inventory_panel.open(building.storage)
+			elif definition.crafting_station:
+				crafting_panel.open()
+			elif definition.rest_point and GameSession.base.set_rest_point(building.id):
+				hud.show_message(tr("rest.set"))
+
+
+func _delivery_message(building: BuildingInstance, definition: BuildingDefinition, status: BaseState.DeliveryStatus) -> String:
+	match status:
+		BaseState.DeliveryStatus.BLOCKED:
+			return tr("construction.blocked")
+		BaseState.DeliveryStatus.NOT_PLANNED:
+			return ""
+	if building.state != BuildingInstance.State.PLANNED:
+		return tr("construction.started") % tr(definition.name_key)
+	var parts := PackedStringArray()
+	var missing := building.missing(definition)
+	for item_id: StringName in missing:
+		parts.append("%d %s" % [missing[item_id], tr(GameSession.inventory.get_definition(item_id).name_key)])
+	var key := "construction.delivered" if status == BaseState.DeliveryStatus.DELIVERED else "construction.no_materials"
+	return tr(key) % ", ".join(parts)
 
 
 ## Larga no chão, na célula do jogador, a pilha de um espaço do inventário (INV-007, COL-005).
@@ -130,6 +192,8 @@ func _process(_delta: float) -> void:
 	var darkness := DayNightModulate.darkness(GameSession.clock.get_time_of_day(), GameSession.clock.settings)
 	for lamp: Node in _lamps:
 		PropFactory.update_lamp(lamp, darkness)
+	for view: Node in get_tree().get_nodes_in_group(BuildingView.LIGHT_GROUP):
+		(view as BuildingView).update_light(darkness)
 	if _navigation_dirty:
 		_navigation_dirty = false
 		_rebuild_navigation()
@@ -231,6 +295,14 @@ func _on_building_removed(instance_id: String) -> void:
 	_navigation_dirty = true
 
 
+## A obra mudou de estado: a vista é refeita (translúcida, sem colisão, ou pronta).
+func _on_building_changed(instance: BuildingInstance) -> void:
+	var view: BuildingView = _views.get(instance.id)
+	if view != null and view.solid != instance.is_complete():
+		_on_building_removed(instance.id)
+		_on_building_added(instance)
+
+
 func _on_buildings_reset() -> void:
 	for view: BuildingView in _views.values():
 		view.queue_free()
@@ -242,6 +314,8 @@ func _on_buildings_reset() -> void:
 func _rebuild_navigation() -> void:
 	var obstacles: Array[PackedVector2Array] = []
 	for view: BuildingView in _views.values():
+		if not view.solid:
+			continue
 		var polygon := PackedVector2Array()
 		for point: Vector2 in view.footprint_polygon:
 			polygon.append(point + view.position)

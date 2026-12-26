@@ -7,10 +7,13 @@ const CLOCK_SETTINGS_ID := &"config.world_clock"
 const CHARACTER_SETTINGS_ID := &"config.character"
 const INVENTORY_SETTINGS_ID := &"config.inventory"
 const NEW_GAME_ID := &"config.new_game"
+const CREATURE_SETTINGS_ID := &"config.creatures"
+const CLOCK_ID := CLOCK_SETTINGS_ID
 
 
 ## Personagem com recursos cheios, inventário com os itens iniciais, equipamento vazio, nada
-## no chão, a região inicial intacta e as estruturas iniciais dela já construídas.
+## no chão, a região inicial intacta, as estruturas iniciais dela já construídas, as criaturas
+## iniciais na equipe, as selvagens nos seus pontos e as missões iniciais ativas.
 ## Determinístico para o mesmo `id_source` (PER-002).
 static func modules(source: DefinitionRegistry, now: float, id_source: Callable) -> Dictionary:
 	var new_game := source.get_definition(NEW_GAME_ID) as NewGameSettings
@@ -28,8 +31,23 @@ static func modules(source: DefinitionRegistry, now: float, id_source: Callable)
 		if definition.storage_slots > 0:
 			instance.storage = Inventory.new(source, inventory_settings, definition.storage_slots)
 		buildings.append(instance.to_save_data())
+	var creature_settings := source.get_definition(CREATURE_SETTINGS_ID) as CreatureSettings
+	var roster := CreatureRoster.new(source, creature_settings)
+	for species_id: StringName in new_game.starting_creatures:
+		var creature_id: String = id_source.call()
+		# Números individuais derivados do ID: a mesma partida começa sempre igual (PER-002).
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(creature_id)
+		var creature := CreatureInstance.create(creature_id, source.get_definition(species_id) as SpeciesDefinition, creature_settings, rng)
+		creature.pools.now = now
+		roster.add(creature)
+	var fauna := FaunaState.new(region)
+	fauna.set_now(now)
 	return {
 		BaseState.SAVE_KEY: {"version": BaseState.SAVE_VERSION, "buildings": buildings},
+		CreatureRoster.SAVE_KEY: roster.to_save_data(),
+		FaunaState.SAVE_KEY: fauna.to_save_data(),
+		QuestLog.SAVE_KEY: QuestLog.initial_save_data(source),
 		CharacterStats.SAVE_KEY: CharacterStats.initial_save_data(source.get_definition(CHARACTER_SETTINGS_ID) as CharacterSettings, now),
 		Inventory.SAVE_KEY: starting.to_save_data(),
 		Equipment.SAVE_KEY: {"version": Equipment.SAVE_VERSION, "slots": {}},

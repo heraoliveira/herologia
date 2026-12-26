@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SpeciesDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/species_definition.gd" id="1"]
+[ext_resource type="Script" path="res://src/inventory/item_amount.gd" id="2"]
+
+[sub_resource type="Resource" id="drop_0"]
+script = ExtResource("2")
+item_id = &"item.hide"
+count = 2
+
+
+[resource]
+script = ExtResource("1")
+id = &"species.bristleback"
+name_key = "species.bristleback.name"
+art_name = "bristleback"
+family_id = &"family.beast"
+origin_id = &"origin.natural"
+affinities = Array[StringName]([&"affinity.stone"])
+capabilities = Array[StringName]([&"capability.carry"])
+life = 60.0
+defense = 6.0
+power = 1.0
+life_regen = 0.4
+attack_id = &"attack.bristle_charge"
+move_speed = 58.0
+temperament = 2
+alert_cells = 4.5
+leash_cells = 9.0
+drops = Array[ExtResource("2")]([SubResource("drop_0")])
+experience_reward = 20
+bind_base_chance = 0.12
+flee_chance = 0.15

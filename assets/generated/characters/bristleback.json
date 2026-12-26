@@ -1,0 +1,13 @@
+{
+  "frame_size": [
+    32,
+    24
+  ],
+  "anchor": [
+    16,
+    20
+  ],
+  "directions": 8,
+  "walk_frames": 4,
+  "walk_fps": 8.0
+}

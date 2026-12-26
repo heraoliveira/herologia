@@ -73,6 +73,24 @@ static func screen_velocity_for(screen_direction: Vector2, ground_speed: float) 
 	return unit * ground_speed / Vector2(unit.x, unit.y * 2.0).length()
 
 
+## Pisca ao levar dano (só apresentação: não muda colisão nem dano, CMB-001).
+func flash_hit() -> void:
+	var tween := create_tween()
+	sprite.modulate = Color(1.8, 1.4, 1.4)
+	tween.tween_property(sprite, ^"modulate", Color.WHITE, 0.18)
+
+
+## Barrinha de Vida acima do desenho, criada na primeira vez.
+func show_life(fraction: float) -> void:
+	var bar := visual.get_node_or_null(^"LifeBar") as LifeBar
+	if bar == null:
+		bar = LifeBar.new()
+		bar.name = "LifeBar"
+		bar.position = sprite.offset + Vector2(_frame_size.x * 0.5, -4.0)
+		visual.add_child(bar)
+	bar.fraction = fraction
+
+
 func position_save_data() -> Dictionary:
 	return {"version": 1, "position": SaveCodec.vector2_to_data(position), "facing": facing}
 

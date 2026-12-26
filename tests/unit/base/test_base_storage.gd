@@ -15,7 +15,7 @@ func before_each() -> void:
 
 
 func _chest_at(cell: Vector2i) -> BuildingInstance:
-	return base.place(&"building.chest", cell, 0).instance
+	return ConstructionHelper.build(base, registry, &"building.chest", cell)
 
 
 # REGRA: INV-009

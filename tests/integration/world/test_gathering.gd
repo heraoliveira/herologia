@@ -185,17 +185,18 @@ func test_interaction_prefers_piles_and_respects_reach() -> void:
 
 
 # REGRA: INV-009
-# Ordem da interação: monte no chão, depois baú, depois recurso; baú mais próximo, empate pelo ID.
+# Ordem da interação: monte no chão, depois estrutura com função, depois recurso; a mais próxima,
+# empate pelo ID. Um caixote pronto não tem função e não é alvo.
 func test_interaction_order_pile_then_chest_then_resource() -> void:
 	var placement := region_def.get_resource_placement(&"branches_a")
 	var base := BaseState.new(registry)
 	for y: int in region_def.size.y:
 		for x: int in region_def.size.x:
 			base.grid.set_terrain_cell(Vector2i(x, y), Vector2i(x, y) != placement.cell, 0)
-	var chest := base.place(&"building.chest", placement.cell + Vector2i(2, 0), 0).instance
-	base.place(&"building.wooden_crate", placement.cell + Vector2i(0, 1), 0)
+	var chest := ConstructionHelper.build(base, registry, &"building.chest", placement.cell + Vector2i(2, 0))
+	ConstructionHelper.build(base, registry, &"building.wooden_crate", placement.cell + Vector2i(0, 1))
 	var near := placement.cell + Vector2i(1, 0)
-	assert_eq(Interaction.find_target(region_def, region, items, base, null, near, 1).storage_id, chest.id)
+	assert_eq(Interaction.find_target(region_def, region, items, base, null, near, 1).building_id, chest.id)
 	var pile := items.drop(region_def.id, near, [ItemStack.new(&"item.fiber", 1)] as Array[ItemStack], _next_id)
 	assert_eq(Interaction.find_target(region_def, region, items, base, null, near, 1).pile_id, pile)
 	assert_eq(Interaction.find_target(region_def, region, items, base, null, placement.cell + Vector2i(-1, 0), 1).placement_id, &"branches_a", "o baú fica fora do alcance")

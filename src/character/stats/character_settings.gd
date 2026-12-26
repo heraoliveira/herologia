@@ -47,6 +47,10 @@ extends GameDefinition
 @export var effect_resistance_per_vitality: float = 0.02
 @export var effect_resistance_cap: float = 0.5
 
+@export_group("Combate (CMB-001)")
+## Defesa sem equipamento; armaduras somam por modificador fixo (mitigação de CMB-001).
+@export var defense_base: float = 0.0
+
 @export_group("Interação (COL-007)")
 ## Alcance para coletar e recolher, em células ao redor da célula do personagem.
 @export_range(0, 4, 1) var interaction_reach_cells: int = 1

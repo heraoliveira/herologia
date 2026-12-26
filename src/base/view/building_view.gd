@@ -4,15 +4,21 @@ extends StaticBody2D
 ##
 ## A posição do nó é o centro da área ocupada no chão; ela define a ordenação por Y (VIS-004).
 ## Colisão e oclusor de luz usam a área no chão; só o desenho sobe com a elevação.
+## Uma obra não pronta (CON-005) aparece translúcida, sem colisão nem oclusão: reserva a área,
+## mas não bloqueia ninguém. A fogueira pronta tem luz (escala pela escuridão, como o poste).
 
 const COLLISION_LAYER := 8
 const FOOTPRINT_INSET := 1.0
+const SITE_MODULATE := Color(0.75, 0.85, 1.0, 0.5)
+const LIGHT_GROUP := &"building_lights"
 
 var instance_id: String
 var definition: BuildingDefinition
 var footprint_polygon := PackedVector2Array()
 var elevation_offset := Vector2.ZERO
 var rotation_index: int = 0
+## Pronta: tem colisão, bloqueia luz e conta como obstáculo para a navegação.
+var solid: bool = true
 var _sprite: Sprite2D
 var _art: GeneratedArt.BuildingArt
 
@@ -32,6 +38,7 @@ static func create(instance: BuildingInstance, building: BuildingDefinition, lev
 	view.position = center
 	view.elevation_offset = IsoMath.elevation_offset(level)
 	view.rotation_index = instance.rotation
+	view.solid = instance.is_complete()
 	for point: Vector2 in world_polygon:
 		view.footprint_polygon.append(point - center)
 	view._build_children()
@@ -39,10 +46,13 @@ static func create(instance: BuildingInstance, building: BuildingDefinition, lev
 
 
 func _build_children() -> void:
-	var shape := CollisionPolygon2D.new()
-	shape.polygon = _inset(footprint_polygon, FOOTPRINT_INSET)
-	add_child(shape)
-	if definition.occludes_light:
+	if solid:
+		var shape := CollisionPolygon2D.new()
+		shape.polygon = _inset(footprint_polygon, FOOTPRINT_INSET)
+		add_child(shape)
+	if solid and definition.light_source:
+		_add_light()
+	if solid and definition.occludes_light:
 		var occluder := LightOccluder2D.new()
 		var polygon := OccluderPolygon2D.new()
 		polygon.polygon = footprint_polygon
@@ -52,7 +62,29 @@ func _build_children() -> void:
 	add_child(_fader)
 	_sprite = _create_sprite()
 	if _sprite != null:
+		if not solid:
+			_sprite.modulate = SITE_MODULATE
 		add_child(_sprite)
+
+
+func _add_light() -> void:
+	var light := PointLight2D.new()
+	light.name = "Light"
+	light.texture = RadialLightTexture.get_texture()
+	light.texture_scale = 0.6
+	light.color = Color(1.0, 0.68, 0.38)
+	light.position = Vector2(0, -8) + elevation_offset
+	light.shadow_enabled = true
+	light.shadow_filter = Light2D.SHADOW_FILTER_PCF5
+	add_child(light)
+	add_to_group(LIGHT_GROUP)
+
+
+## Acende conforme a escuridão (0 = dia, 1 = noite), como o poste.
+func update_light(darkness: float) -> void:
+	var light := get_node_or_null(^"Light") as PointLight2D
+	if light != null:
+		light.energy = lerpf(0.25, 1.3, darkness)
 
 
 func _create_sprite() -> Sprite2D:

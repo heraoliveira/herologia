@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gg7ubiabf72a"
-path="res://.godot/imported/companion.png-0d26e4e81b035245256fcd926d357826.ctex"
+uid="uid://bug18ibpaou6r"
+path="res://.godot/imported/fence_r3.png-ab1187cf4cc2e0e4dea94f2593f7c523.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/generated/characters/companion.png"
-dest_files=["res://.godot/imported/companion.png-0d26e4e81b035245256fcd926d357826.ctex"]
+source_file="res://assets/generated/buildings/fence_r3.png"
+dest_files=["res://.godot/imported/fence_r3.png-ab1187cf4cc2e0e4dea94f2593f7c523.ctex"]
 
 [params]
 

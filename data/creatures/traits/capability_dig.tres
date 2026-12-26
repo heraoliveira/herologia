@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CreatureTraitDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/creatures/creature_trait_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"capability.dig"
+trait_kind = "capability"
+name_key = "capability.dig.name"

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/base/structures/building_definition.gd" id="1"]
+[ext_resource type="Script" path="res://src/inventory/item_amount.gd" id="2"]
+
+[sub_resource type="Resource" id="cost_0"]
+script = ExtResource("2")
+item_id = &"item.wood"
+count = 6
+
+[sub_resource type="Resource" id="cost_1"]
+script = ExtResource("2")
+item_id = &"item.stone"
+count = 3
+
+[resource]
+script = ExtResource("1")
+id = &"building.workbench"
+name_key = "building.workbench.name"
+footprint = Vector2i(2, 1)
+art_name = "workbench"
+occludes_light = false
+crafting_station = true
+cost = Array[ExtResource("2")]([SubResource("cost_0"), SubResource("cost_1")])
+build_seconds = 8.0

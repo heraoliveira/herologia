@@ -5,6 +5,8 @@ extends GameDefinition
 
 @export var region_id: StringName = &""
 @export var starting_items: Array[ItemAmount] = []
+## Criaturas que começam vinculadas ao jogador (espécies), na equipe (CRI-005).
+@export var starting_creatures: Array[StringName] = []
 
 
 func get_category() -> String:
@@ -30,6 +32,10 @@ func validate_references(registry: DefinitionRegistry) -> PackedStringArray:
 		problems.append(problem)
 	for index: int in starting_items.size():
 		problem = check_reference(registry, starting_items[index].item_id, "item", "starting_items[%d].item_id" % index)
+		if not problem.is_empty():
+			problems.append(problem)
+	for index: int in starting_creatures.size():
+		problem = check_reference(registry, starting_creatures[index], "species", "starting_creatures[%d]" % index)
 		if not problem.is_empty():
 			problems.append(problem)
 	if problems.is_empty() and not _starting_items_fit(registry):

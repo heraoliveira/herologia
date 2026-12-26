@@ -2,7 +2,7 @@
 
 RPG para PC, single-player, com perspectiva isométrica e apresentação 2.5D em pixel art detalhada. Combina combate em tempo real, exploração de regiões, coleta, construção e administração de bases, captura e criação de criaturas, e progressão livre de personagem, numa narrativa que envolve divindades de diferentes tradições mitológicas.
 
-**Estado:** F2 implementada (personagem com atributos e Vida, Vigor e Energia, inventário, equipamento, consumíveis, baú, ficha do personagem, coleta com excedente no chão, região em dados, save no formato 2), aguardando a sessão manual da direção. Ao rodar o projeto abre uma cena de protótipo (não é conteúdo final) com terreno em dois níveis, recursos para coletar, inventário, construção, criatura, luz, dia e noite e save. Veja o [roadmap](docs/ROADMAP.md).
+**Estado:** F3 implementada (obras com materiais, combate básico, criaturas vinculadas e selvagens, fabricação na bancada, missões de tutorial, save no formato 3), sobre a F2 (personagem, inventário, equipamento, consumíveis, baú, coleta). As sessões manuais da F2 e da F3 aguardam a direção. Ao rodar o projeto abre uma cena de protótipo (não é conteúdo final) com terreno em dois níveis, recursos para coletar, inventário, construção, criatura, luz, dia e noite e save. Veja o [roadmap](docs/ROADMAP.md).
 
 ## Tecnologias
 
@@ -27,7 +27,9 @@ Ferramentas de arte e apoio previstas: Aseprite, Krita, Blender, Audacity, Git e
 |---|---|---|
 | Mover / correr | WASD ou setas / Shift | Analógico esquerdo / L3 |
 | Mirar | Mouse | Analógico direito |
-| Coletar, recolher o monte ou abrir o baú que está ao lado | E | A |
+| Atacar / giro (Energia) / esquivar | Clique / botão direito / Espaço | RT / LT / B |
+| Lançar a corda de vínculo na criatura mais próxima | 1 | Direcional para cima |
+| Coletar, recolher o monte, entregar materiais a uma obra, abrir o baú ou a bancada, descansar | E | A |
 | Abrir e fechar o inventário | I | Y |
 | No inventário: mover / pegar e soltar / usar / largar no chão / cancelar | Setas / Enter / U / G / Esc | Direcional / A / X / Select / B |
 | No inventário: trocar entre itens e ficha do personagem | Q / E | LB / RB |

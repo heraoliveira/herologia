@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AffinityDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/affinity_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"affinity.root"
+name_key = "affinity.root.name"
+symbol = "♣"
+color = Color(0.35, 0.75, 0.3, 1)

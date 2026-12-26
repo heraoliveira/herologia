@@ -82,6 +82,24 @@ func get_modifiers() -> Array[StatModifier]:
 	return result
 
 
+## Arma principal equipada e utilizável, ou `null` (quebrada não conta, INV-005).
+func get_weapon() -> ItemStack:
+	var weapon := get_item(Slot.MAIN_HAND)
+	return weapon if weapon != null and not weapon.is_broken() else null
+
+
+## Tira de cada item equipado a fração da durabilidade máxima, para cima e no mínimo 1 (CMB-006).
+func wear_all(fraction_of_max: float) -> void:
+	for slot: int in _items:
+		var stack := _items[slot]
+		if stack == null or not stack.has_state():
+			continue
+		var definition := _registry.get_definition(stack.item_id) as ItemDefinition
+		var loss := maxi(ceili(definition.max_durability * fraction_of_max), 1)
+		stack.durability = maxi(stack.durability - loss, 0)
+	changed.emit()
+
+
 func to_save_data() -> Dictionary:
 	var slots := {}
 	for slot: int in _items:

@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="QuestDefinition" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://src/quests/quest_definition.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/quest_objective.gd" id="2"]
+[ext_resource type="Script" path="res://src/inventory/item_amount.gd" id="3"]
+
+[sub_resource type="Resource" id="obj_0"]
+script = ExtResource("2")
+kind = 3
+target_id = &"species.bristleback"
+count = 2
+text_key = "quest.strange_trail.defeat"
+grants_quest_item = &"item.strange_tuft"
+
+[sub_resource type="Resource" id="obj_1"]
+script = ExtResource("2")
+kind = 5
+target_id = &"item.strange_tuft"
+count = 2
+text_key = "quest.strange_trail.deliver"
+
+[sub_resource type="Resource" id="obj_2"]
+script = ExtResource("2")
+kind = 4
+count = 1
+text_key = "quest.strange_trail.bind"
+
+[sub_resource type="Resource" id="reward_0"]
+script = ExtResource("3")
+item_id = &"item.hide"
+count = 3
+
+[sub_resource type="Resource" id="reward_1"]
+script = ExtResource("3")
+item_id = &"item.berry"
+count = 5
+
+[resource]
+script = ExtResource("1")
+id = &"quest.strange_trail"
+name_key = "quest.strange_trail.name"
+objectives = Array[ExtResource("2")]([SubResource("obj_0"), SubResource("obj_1"), SubResource("obj_2")])
+rewards = Array[ExtResource("3")]([SubResource("reward_0"), SubResource("reward_1")])
